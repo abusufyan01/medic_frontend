@@ -4,6 +4,14 @@
 
 @layer base {
   body {
-    @apply bg-slate-50 text-slate-900 antialiased;
+    @apply bg-slate-50 text-slate-900 antialiased transition-colors duration-200 dark:bg-[#0B141A] dark:text-slate-100;
   }
+}
+
+/* Subtle radial glow for the left brand panel */
+.auth-brand-gradient {
+  background:
+    radial-gradient(circle at 65% 28%, rgba(20, 184, 166, 0.22), transparent 48%),
+    radial-gradient(circle at 20% 85%, rgba(13, 148, 136, 0.16), transparent 45%),
+    linear-gradient(160deg, #092226 0%, #07151A 55%, #061116 100%);
 }

@@ -1,11 +1,12 @@
 import { render, screen } from '@testing-library/react';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import App from '@/App';
+import * as authApi from '@/api/auth';
 
-describe('App baseline', () => {
-  it('renders the application baseline shell', () => {
+describe('App Auth Routing', () => {
+  it('routes guests to the Sign in screen', async () => {
+    vi.spyOn(authApi, 'fetchCurrentUser').mockRejectedValueOnce(new Error('Unauthenticated'));
     render(<App />);
-    expect(screen.getByText(/MediCore HMS/i)).toBeInTheDocument();
-    expect(screen.getByText(/Phase 0 Integration Gate/i)).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: /Sign in to your account/i })).toBeInTheDocument();
   });
 });

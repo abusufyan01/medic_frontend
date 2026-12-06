@@ -1,5 +1,6 @@
 import axios, { AxiosError, InternalAxiosRequestConfig } from 'axios';
 import { tokenStore } from '@/lib/tokenStore';
+import { triggerGlobalToast } from '@/app/toast/toastStore';
 import type { ApiErrorPayload, ApiErrorResponse, ApiList, ApiResponse } from '@/types/api';
 
 export class NormalizedApiError extends Error {
@@ -19,15 +20,25 @@ export class NormalizedApiError extends Error {
 }
 
 type UnauthorizedHandler = () => void;
+type ForbiddenHandler = () => void;
+
 let onUnauthorizedCallback: UnauthorizedHandler | null = null;
+let onForbiddenCallback: ForbiddenHandler | null = null;
 
 export const registerUnauthorizedHandler = (handler: UnauthorizedHandler): void => {
   onUnauthorizedCallback = handler;
 };
 
+export const registerForbiddenHandler = (handler: ForbiddenHandler): void => {
+  onForbiddenCallback = handler;
+};
+
+const apiBaseUrl = import.meta.env.VITE_API_BASE_URL || 'http://127.0.0.1:8000/api/v1';
+
 export const apiClient = axios.create({
-  baseURL: import.meta.env.VITE_API_BASE_URL || 'http://127.0.0.1:8000/api/v1',
-  withCredentials: false,
+  baseURL: apiBaseUrl,
+  withCredentials: true,
+  withXSRFToken: true,
   timeout: 15000,
   headers: {
     Accept: 'application/json',
@@ -35,7 +46,11 @@ export const apiClient = axios.create({
   },
 });
 
-// Request interceptor: attach in-memory Sanctum Bearer token
+export async function ensureCsrfCookie(): Promise<void> {
+  const rootUrl = apiBaseUrl.replace(/\/api\/v1\/?$/, '');
+  await axios.get(`${rootUrl}/sanctum/csrf-cookie`, { withCredentials: true });
+}
+
 apiClient.interceptors.request.use((config: InternalAxiosRequestConfig) => {
   const token = tokenStore.getToken();
   if (token && config.headers) {
@@ -44,7 +59,6 @@ apiClient.interceptors.request.use((config: InternalAxiosRequestConfig) => {
   return config;
 });
 
-// Response interceptor: normalize Laravel { error: { code, message, fields, request_id } }
 apiClient.interceptors.response.use(
   (response) => response,
   (error: AxiosError<ApiErrorResponse>) => {
@@ -53,13 +67,6 @@ apiClient.interceptors.response.use(
     const requestId =
       responseData?.error?.request_id ??
       (error.response?.headers?.['x-request-id'] as string | undefined);
-
-    if (status === 401) {
-      tokenStore.clearToken();
-      if (onUnauthorizedCallback) {
-        onUnauthorizedCallback();
-      }
-    }
 
     const payload: ApiErrorPayload = responseData?.error ?? {
       code: status === 0 ? 'NETWORK_ERROR' : `HTTP_${status}`,
@@ -70,21 +77,61 @@ apiClient.interceptors.response.use(
       request_id: requestId,
     };
 
+    const isAuthBootstrap = error.config?.url?.includes('/auth/me');
+
+    if (status === 401) {
+      tokenStore.clearToken();
+      if (onUnauthorizedCallback) {
+        onUnauthorizedCallback();
+      }
+      if (!isAuthBootstrap) {
+        triggerGlobalToast({
+          variant: 'warning',
+          title: 'Session expired',
+          description: 'Please sign in again to continue.',
+        });
+      }
+    } else if (status === 403) {
+      triggerGlobalToast({
+        variant: 'error',
+        title: 'Access Denied (403)',
+        description: payload.message || 'You do not have permission to perform this action.',
+      });
+      if (onForbiddenCallback && error.config?.method?.toLowerCase() === 'get') {
+        onForbiddenCallback();
+      }
+    } else if (status === 409) {
+      triggerGlobalToast({
+        variant: 'warning',
+        title: `Action Conflict (${payload.code})`,
+        description: payload.message,
+      });
+    } else if (status === 422) {
+      // Field errors are rendered inline by forms; notify only if no specific fields returned
+      if (!payload.fields || Object.keys(payload.fields).length === 0) {
+        triggerGlobalToast({
+          variant: 'error',
+          title: 'Validation Error',
+          description: payload.message,
+        });
+      }
+    } else if (status === 429 || status >= 500) {
+      triggerGlobalToast({
+        variant: 'error',
+        title: status === 429 ? 'Too Many Requests' : 'Server Error',
+        description: `${payload.message}${payload.request_id ? ` (Ref: ${payload.request_id})` : ''}`,
+      });
+    }
+
     return Promise.reject(new NormalizedApiError(status, payload));
   },
 );
 
-/**
- * Helper to unwrap single-record { success, data } responses
- */
 export async function unwrapData<T>(promise: Promise<{ data: ApiResponse<T> }>): Promise<T> {
   const res = await promise;
   return res.data.data;
 }
 
-/**
- * Helper to unwrap paginated { success, data, meta } list responses
- */
 export async function unwrapList<T>(
   promise: Promise<{ data: ApiList<T> }>,
 ): Promise<{ items: T[]; meta: ApiList<T>['meta'] }> {
