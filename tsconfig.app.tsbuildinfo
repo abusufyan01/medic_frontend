@@ -1,1 +1,1 @@
-{"root":["./src/app.tsx","./src/main.tsx","./src/api/client.ts","./src/lib/formatters.ts","./src/lib/queryclient.ts","./src/lib/tokenstore.ts","./src/types/api.ts","./tests/setup.ts","./tests/unit/app.test.tsx"],"version":"6.0.3"}
+{"root":["./src/app.tsx","./src/main.tsx","./src/api/client.ts","./src/api/health.ts","./src/app/healthcheckpage.tsx","./src/lib/formatters.ts","./src/lib/queryclient.ts","./src/lib/tokenstore.ts","./src/types/api.ts","./tests/setup.ts","./tests/unit/app.test.tsx","./tests/unit/healthcheckpage.test.tsx"],"version":"6.0.3"}
