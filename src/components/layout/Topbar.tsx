@@ -48,9 +48,12 @@ export function Topbar({ onOpenMobileMenu }: TopbarProps) {
     .join('')
     .toUpperCase();
 
-  const primaryRoleLabel = user?.roles[0]
-    ? user.roles[0].charAt(0).toUpperCase() + user.roles[0].slice(1)
-    : 'User';
+    const firstRole = user?.roles?.[0];
+  const rawRoleName =
+    typeof firstRole === 'string'
+      ? firstRole
+      : (firstRole as { name?: string } | undefined)?.name ?? 'User';
+  const primaryRoleLabel = rawRoleName.charAt(0).toUpperCase() + rawRoleName.slice(1);
 
   return (
     <header className="sticky top-0 z-30 flex h-16 items-center justify-between border-b border-slate-200 bg-white/95 px-4 backdrop-blur-md sm:px-8 dark:border-[#182933] dark:bg-[#0B141A]/90">

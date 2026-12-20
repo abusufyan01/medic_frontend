@@ -22,11 +22,13 @@ export function formatDate(isoDate?: string | null, pattern = 'dd MMM yyyy'): st
   }
 }
 
-export function formatDateTime(isoDate?: string | null, pattern = 'dd MMM yyyy, hh:mm a'): string {
-  if (!isoDate) return '—';
+export function formatDateTime(value?: string | null): string {
+  if (!value) return '—';
   try {
-    return format(parseISO(isoDate), pattern);
+    const parsed = new Date(value);
+    if (Number.isNaN(parsed.getTime())) return String(value);
+    return format(parsed, 'dd MMM yyyy, HH:mm');
   } catch {
-    return isoDate;
+    return String(value);
   }
 }

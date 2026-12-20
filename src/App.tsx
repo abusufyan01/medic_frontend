@@ -13,6 +13,10 @@ import { LoginPage } from '@/features/auth/pages/LoginPage';
 import { RegisterPage } from '@/features/auth/pages/RegisterPage';
 import { ForgotPasswordPage } from '@/features/auth/pages/ForgotPasswordPage';
 import { ResetPasswordPage } from '@/features/auth/pages/ResetPasswordPage';
+import { UsersListPage } from '@/features/users/pages/UsersListPage';
+import { RolesPermissionsPage } from '@/features/users/pages/RolesPermissionsPage';
+import { SettingsPage } from '@/features/settings/pages/SettingsPage';
+import { AuditLogsPage } from '@/features/audit/pages/AuditLogsPage';
 import { ForbiddenPage } from '@/app/ForbiddenPage';
 import { NotFoundPage } from '@/app/NotFoundPage';
 import { HealthCheckPage } from '@/app/HealthCheckPage';
@@ -46,7 +50,6 @@ export function App() {
           <AuthProvider>
             <BrowserRouter>
               <Routes>
-                {/* Public Routes */}
                 <Route path="/health" element={<HealthCheckPage />} />
                 <Route path="/login" element={<LoginPage />} />
                 <Route path="/register" element={<RegisterPage />} />
@@ -54,7 +57,6 @@ export function App() {
                 <Route path="/reset-password" element={<ResetPasswordPage />} />
                 <Route path="/403" element={<ForbiddenPage />} />
 
-                {/* Protected Workspace Layout */}
                 <Route element={<ProtectedRoute />}>
                   <Route element={<AppLayout />}>
                     {/* Admin Routes */}
@@ -66,7 +68,7 @@ export function App() {
                       path="/admin/users"
                       element={
                         <PermissionRoute permission="users.view">
-                          <ModuleShellPlaceholder eyebrow="Administration" title="User Management" />
+                          <UsersListPage />
                         </PermissionRoute>
                       }
                     />
@@ -74,7 +76,7 @@ export function App() {
                       path="/admin/roles"
                       element={
                         <PermissionRoute permission="roles.view">
-                          <ModuleShellPlaceholder eyebrow="Administration" title="Roles & Permissions" />
+                          <RolesPermissionsPage />
                         </PermissionRoute>
                       }
                     />
@@ -82,7 +84,7 @@ export function App() {
                       path="/admin/settings"
                       element={
                         <PermissionRoute permission="settings.view">
-                          <ModuleShellPlaceholder eyebrow="System Configuration" title="Hospital Settings" />
+                          <SettingsPage />
                         </PermissionRoute>
                       }
                     />
@@ -90,7 +92,7 @@ export function App() {
                       path="/admin/audit-logs"
                       element={
                         <PermissionRoute permission="audit_logs.view">
-                          <ModuleShellPlaceholder eyebrow="Security & Compliance" title="Audit Logs" />
+                          <AuditLogsPage />
                         </PermissionRoute>
                       }
                     />
@@ -139,7 +141,7 @@ export function App() {
                       element={<ModuleShellPlaceholder eyebrow="Patient Portal" title="Patient Module" />}
                     />
 
-                    {/* Shared Routes for All Logged-in Roles */}
+                    {/* Shared Routes */}
                     <Route
                       path="/notifications"
                       element={<ModuleShellPlaceholder eyebrow="Alerts" title="Notifications" />}

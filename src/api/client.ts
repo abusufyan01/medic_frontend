@@ -33,13 +33,15 @@ export const registerForbiddenHandler = (handler: ForbiddenHandler): void => {
   onForbiddenCallback = handler;
 };
 
-const apiBaseUrl = import.meta.env.VITE_API_BASE_URL || 'http://127.0.0.1:8000/api/v1';
+const apiHost =
+  typeof window !== 'undefined' && window.location.hostname === 'localhost'
+    ? 'http://localhost:8000/api/v1'
+    : (import.meta.env.VITE_API_BASE_URL ?? 'http://127.0.0.1:8000/api/v1');
 
 export const apiClient = axios.create({
-  baseURL: apiBaseUrl,
+  baseURL: apiHost,
   withCredentials: true,
   withXSRFToken: true,
-  timeout: 15000,
   headers: {
     Accept: 'application/json',
     'Content-Type': 'application/json',
@@ -47,7 +49,7 @@ export const apiClient = axios.create({
 });
 
 export async function ensureCsrfCookie(): Promise<void> {
-  const rootUrl = apiBaseUrl.replace(/\/api\/v1\/?$/, '');
+  const rootUrl = apiHost.replace(/\/api\/v1\/?$/, '');
   await axios.get(`${rootUrl}/sanctum/csrf-cookie`, { withCredentials: true });
 }
 
@@ -56,6 +58,13 @@ apiClient.interceptors.request.use((config: InternalAxiosRequestConfig) => {
   if (token && config.headers) {
     config.headers.Authorization = `Bearer ${token}`;
   }
+
+  // Explicitly attach decoded XSRF-TOKEN cookie for Laravel Sanctum
+  const xsrfMatch = document.cookie.match(/(?:^|;\s*)XSRF-TOKEN=([^;]*)/);
+  if (xsrfMatch && config.headers && !config.headers['X-XSRF-TOKEN']) {
+    config.headers['X-XSRF-TOKEN'] = decodeURIComponent(xsrfMatch[1]);
+  }
+
   return config;
 });
 

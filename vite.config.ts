@@ -15,4 +15,8 @@ export default defineConfig({
     setupFiles: './tests/setup.ts',
     include: ['tests/unit/**/*.test.{ts,tsx}', 'src/**/*.test.{ts,tsx}'],
   },
+  server: {
+    host: true, // Listens on both 127.0.0.1 (IPv4) and localhost (IPv6)
+    port: 5173,
+  },
 });

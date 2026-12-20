@@ -1,6 +1,6 @@
-import { apiClient, ensureCsrfCookie } from '@/api/client';
+import { apiClient, ensureCsrfCookie, unwrapData } from '@/api/client';
 import { tokenStore } from '@/lib/tokenStore';
-import type { AuthUser, Role } from '@/types/api';
+import type { ApiResponse, AuthUser, Role } from '@/types/api';
 
 export interface LoginPayload {
   email: string;
@@ -10,10 +10,10 @@ export interface LoginPayload {
 export interface RegisterPatientPayload {
   name: string;
   email: string;
-  password: string;
-  password_confirmation: string;
   patient_number: string;
   date_of_birth: string;
+  password: string;
+  password_confirmation: string;
 }
 
 export interface ForgotPasswordPayload {
@@ -27,68 +27,60 @@ export interface ResetPasswordPayload {
   password_confirmation: string;
 }
 
-interface RawAuthEnvelope {
-  data?: {
-    user?: RawUserPayload;
-    token?: string;
-    access_token?: string;
-  } & RawUserPayload;
-  user?: RawUserPayload;
-  token?: string;
-  access_token?: string;
+export interface MessageResponse {
+  message: string;
 }
 
-interface RawUserPayload {
+interface RawAuthUser {
   id: number;
   name: string;
   email: string;
-  roles?: Array<Role | { name: Role }>;
-  permissions?: Array<string | { name: string }>;
+  is_active?: boolean;
+  must_change_password?: boolean;
+  roles?: Array<Role | { id: number; name: Role }>;
+  permissions?: Array<string | { id: number; name: string }>;
+  patient_id?: number | null;
+  doctor_id?: number | null;
 }
 
-function normalizeUser(raw: RawUserPayload): AuthUser {
-  const roles = (raw.roles ?? []).map((r) => (typeof r === 'string' ? r : r.name));
-  const permissions = (raw.permissions ?? []).map((p) => (typeof p === 'string' ? p : p.name));
+function normalizeAuthUser(raw: RawAuthUser): AuthUser {
+  const roles: Role[] = Array.isArray(raw.roles)
+    ? raw.roles.map((r) => (typeof r === 'string' ? r : r.name)).filter(Boolean)
+    : [];
+
+  const permissions: string[] = Array.isArray(raw.permissions)
+    ? raw.permissions.map((p) => (typeof p === 'string' ? p : p.name)).filter(Boolean)
+    : [];
 
   return {
-    id: raw.id,
-    name: raw.name,
-    email: raw.email,
+    ...raw,
     roles,
     permissions,
   };
 }
 
-function extractUserAndToken(payload: RawAuthEnvelope): { user: AuthUser; token: string | null } {
-  const inner = payload.data ?? payload;
-  const rawUser = (inner.user ?? inner) as RawUserPayload;
-  const token = inner.token ?? inner.access_token ?? payload.token ?? payload.access_token ?? null;
-
-  return {
-    user: normalizeUser(rawUser),
-    token,
-  };
+export async function fetchCurrentUser(): Promise<AuthUser> {
+  const raw = await unwrapData<RawAuthUser>(apiClient.get<ApiResponse<RawAuthUser>>('/auth/me'));
+  return normalizeAuthUser(raw);
 }
 
-export async function loginRequest(credentials: LoginPayload): Promise<AuthUser> {
-  try {
-    await ensureCsrfCookie();
-  } catch {
-    // Ignore if backend uses pure Bearer tokens without stateful cookie endpoint
-  }
+export async function loginRequest(payload: LoginPayload): Promise<AuthUser> {
+  await ensureCsrfCookie();
+  const res = await apiClient.post('/auth/login', payload);
+  const body = res.data?.data ?? res.data;
 
-  const response = await apiClient.post<RawAuthEnvelope>('/auth/login', credentials);
-  const { user, token } = extractUserAndToken(response.data);
+  const token: string | undefined =
+    body?.token ?? body?.access_token ?? body?.plainTextToken ?? res.data?.token;
   if (token) {
     tokenStore.setToken(token);
   }
-  return user;
-}
 
-export async function fetchCurrentUser(): Promise<AuthUser> {
-  const response = await apiClient.get<RawAuthEnvelope>('/auth/me');
-  const { user } = extractUserAndToken(response.data);
-  return user;
+  const userObj: RawAuthUser | null = body?.user ?? (body?.id && body?.email ? body : null);
+  if (userObj && Array.isArray(userObj.permissions)) {
+    return normalizeAuthUser(userObj);
+  }
+
+  return fetchCurrentUser();
 }
 
 export async function logoutRequest(): Promise<void> {
@@ -101,45 +93,24 @@ export async function logoutRequest(): Promise<void> {
 
 export async function registerPatientRequest(
   payload: RegisterPatientPayload,
-): Promise<{ message: string }> {
-  const response = await apiClient.post<{ message?: string; data?: { message?: string } }>(
-    '/auth/register',
-    payload,
+): Promise<MessageResponse> {
+  return unwrapData<MessageResponse>(
+    apiClient.post<ApiResponse<MessageResponse>>('/auth/register', payload),
   );
-  return {
-    message:
-      response.data.data?.message ??
-      response.data.message ??
-      'Registration successful. Please check your email to verify your account.',
-  };
 }
 
 export async function forgotPasswordRequest(
   payload: ForgotPasswordPayload,
-): Promise<{ message: string }> {
-  const response = await apiClient.post<{ message?: string; data?: { message?: string } }>(
-    '/auth/forgot-password',
-    payload,
+): Promise<MessageResponse> {
+  return unwrapData<MessageResponse>(
+    apiClient.post<ApiResponse<MessageResponse>>('/auth/forgot-password', payload),
   );
-  return {
-    message:
-      response.data.data?.message ??
-      response.data.message ??
-      'If an account exists for that email, a password reset link has been sent.',
-  };
 }
 
 export async function resetPasswordRequest(
   payload: ResetPasswordPayload,
-): Promise<{ message: string }> {
-  const response = await apiClient.post<{ message?: string; data?: { message?: string } }>(
-    '/auth/reset-password',
-    payload,
+): Promise<MessageResponse> {
+  return unwrapData<MessageResponse>(
+    apiClient.post<ApiResponse<MessageResponse>>('/auth/reset-password', payload),
   );
-  return {
-    message:
-      response.data.data?.message ??
-      response.data.message ??
-      'Your password has been reset. You may now sign in.',
-  };
 }
