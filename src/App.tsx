@@ -13,6 +13,11 @@ import { LoginPage } from '@/features/auth/pages/LoginPage';
 import { RegisterPage } from '@/features/auth/pages/RegisterPage';
 import { ForgotPasswordPage } from '@/features/auth/pages/ForgotPasswordPage';
 import { ResetPasswordPage } from '@/features/auth/pages/ResetPasswordPage';
+import { AdminDashboardPage } from '@/features/dashboard/pages/AdminDashboardPage';
+import { ReceptionDashboardPage } from '@/features/dashboard/pages/ReceptionDashboardPage';
+import { DoctorDashboardPage } from '@/features/dashboard/pages/DoctorDashboardPage';
+import { FinanceDashboardPage } from '@/features/dashboard/pages/FinanceDashboardPage';
+import { PatientDashboardPage } from '@/features/dashboard/pages/PatientDashboardPage';
 import { UsersListPage } from '@/features/users/pages/UsersListPage';
 import { RolesPermissionsPage } from '@/features/users/pages/RolesPermissionsPage';
 import { SettingsPage } from '@/features/settings/pages/SettingsPage';
@@ -60,10 +65,7 @@ export function App() {
                 <Route element={<ProtectedRoute />}>
                   <Route element={<AppLayout />}>
                     {/* Admin Routes */}
-                    <Route
-                      path="/admin"
-                      element={<ModuleShellPlaceholder eyebrow="Clinical Overview" title="Admin Dashboard" />}
-                    />
+                    <Route path="/admin" element={<AdminDashboardPage />} />
                     <Route
                       path="/admin/users"
                       element={
@@ -102,40 +104,28 @@ export function App() {
                     />
 
                     {/* Receptionist Routes */}
-                    <Route
-                      path="/reception"
-                      element={<ModuleShellPlaceholder eyebrow="Reception Desk" title="Reception Dashboard" />}
-                    />
+                    <Route path="/reception" element={<ReceptionDashboardPage />} />
                     <Route
                       path="/reception/*"
                       element={<ModuleShellPlaceholder eyebrow="Reception Desk" title="Reception Module" />}
                     />
 
                     {/* Doctor Routes */}
-                    <Route
-                      path="/doctor"
-                      element={<ModuleShellPlaceholder eyebrow="Clinical Workspace" title="Doctor Dashboard" />}
-                    />
+                    <Route path="/doctor" element={<DoctorDashboardPage />} />
                     <Route
                       path="/doctor/*"
                       element={<ModuleShellPlaceholder eyebrow="Clinical Workspace" title="Doctor Module" />}
                     />
 
                     {/* Accountant Routes */}
-                    <Route
-                      path="/finance"
-                      element={<ModuleShellPlaceholder eyebrow="Finance Workspace" title="Finance Dashboard" />}
-                    />
+                    <Route path="/finance" element={<FinanceDashboardPage />} />
                     <Route
                       path="/finance/*"
                       element={<ModuleShellPlaceholder eyebrow="Finance Workspace" title="Finance Module" />}
                     />
 
                     {/* Patient Portal Routes */}
-                    <Route
-                      path="/portal"
-                      element={<ModuleShellPlaceholder eyebrow="Patient Portal" title="Patient Home" />}
-                    />
+                    <Route path="/portal" element={<PatientDashboardPage />} />
                     <Route
                       path="/portal/*"
                       element={<ModuleShellPlaceholder eyebrow="Patient Portal" title="Patient Module" />}

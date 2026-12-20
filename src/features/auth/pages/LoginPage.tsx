@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom';
-import { AlertCircle, ArrowRight, Lock, Mail } from 'lucide-react';
+import { AlertCircle, ArrowRight, Eye, EyeOff, Lock, Mail } from 'lucide-react';
 import { loginSchema, type LoginFormValues } from '@/features/auth/schemas/authSchemas';
 import { useAuth } from '@/features/auth/hooks/useAuth';
 import { applyServerFieldErrors } from '@/utils/formErrors';
@@ -13,6 +13,7 @@ export function LoginPage() {
   const navigate = useNavigate();
   const location = useLocation();
   const [bannerError, setBannerError] = useState<string | null>(null);
+  const [showPassword, setShowPassword] = useState(false);
 
   const fromLocation = (location.state as { from?: { pathname?: string } } | null)?.from?.pathname;
 
@@ -27,14 +28,23 @@ export function LoginPage() {
   });
 
   if (!isInitializing && isAuthenticated) {
-    return <Navigate to={fromLocation || getLandingRoute()} replace />;
+    const defaultLanding = getLandingRoute();
+    const isRoleHome = ['/admin', '/reception', '/doctor', '/finance', '/portal'].includes(
+      fromLocation ?? '',
+    );
+    return <Navigate to={fromLocation && !isRoleHome ? fromLocation : defaultLanding} replace />;
   }
 
   const onSubmit = async (values: LoginFormValues) => {
     setBannerError(null);
     try {
       const loggedInUser = await login(values);
-      const destination = fromLocation || getLandingRoute(loggedInUser);
+      const defaultLanding = getLandingRoute(loggedInUser);
+      const isRoleHome = ['/admin', '/reception', '/doctor', '/finance', '/portal'].includes(
+        fromLocation ?? '',
+      );
+      const destination =
+        fromLocation && !isRoleHome ? fromLocation : defaultLanding;
       navigate(destination, { replace: true });
     } catch (err) {
       const msg = applyServerFieldErrors(err, setError);
@@ -101,12 +111,20 @@ export function LoginPage() {
             <Lock className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400 dark:text-slate-500" />
             <input
               id="password"
-              type="password"
+              type={showPassword ? 'text' : 'password'}
               autoComplete="current-password"
               placeholder="Enter your password"
               {...register('password')}
-              className="block w-full rounded-lg border border-slate-300 bg-white py-2.5 pl-10 pr-3.5 text-sm text-slate-900 placeholder:text-slate-400 focus:border-teal-500 focus:outline-none focus:ring-2 focus:ring-teal-500/20 dark:border-[#1E323D] dark:bg-[#13222B] dark:text-slate-100 dark:placeholder:text-slate-500"
+              className="block w-full rounded-lg border border-slate-300 bg-white py-2.5 pl-10 pr-10 text-sm text-slate-900 placeholder:text-slate-400 focus:border-teal-500 focus:outline-none focus:ring-2 focus:ring-teal-500/20 dark:border-[#1E323D] dark:bg-[#13222B] dark:text-slate-100 dark:placeholder:text-slate-500"
             />
+            <button
+              type="button"
+              onClick={() => setShowPassword((prev) => !prev)}
+              aria-label={showPassword ? 'Hide password' : 'Show password'}
+              className="absolute right-3 top-1/2 -translate-y-1/2 rounded p-1 text-slate-400 transition hover:text-slate-600 dark:text-slate-500 dark:hover:text-slate-300"
+            >
+              {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+            </button>
           </div>
           {errors.password && (
             <p className="mt-1 text-xs text-rose-600 dark:text-rose-400">

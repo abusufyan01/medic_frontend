@@ -10,13 +10,14 @@ import { registerUnauthorizedHandler } from '@/api/client';
 import { AuthContext, type AuthContextValue } from '@/features/auth/context/authContextObject';
 import type { AuthUser, Role } from '@/types/api';
 
-const ROLE_LANDING_ROUTES: Record<Role, string> = {
-  admin: '/admin',
-  receptionist: '/reception',
-  doctor: '/doctor',
-  accountant: '/finance',
-  patient: '/portal',
-};
+// const ROLE_LANDING_ROUTES: Record<Role, string> = {
+//   admin: '/admin',
+//   receptionist: '/reception',
+//   doctor: '/doctor',
+//   accountant: '/finance',
+//   patient: '/portal',
+// };
+
 
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [user, setUser] = useState<AuthUser | null>(null);
@@ -98,15 +99,20 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   );
 
   const getLandingRoute = useCallback(
-    (targetUser?: AuthUser | null): string => {
-      const subject = targetUser ?? user;
-      if (!subject || subject.roles.length === 0) return '/login';
-      const priority: Role[] = ['admin', 'receptionist', 'doctor', 'accountant', 'patient'];
-      const matched = priority.find((r) => subject.roles.includes(r)) ?? subject.roles[0];
-      return ROLE_LANDING_ROUTES[matched] ?? '/login';
-    },
-    [user],
-  );
+  (targetUser?: AuthUser | null): string => {
+    const active = targetUser ?? user;
+    if (!active || !active.roles?.length) return '/login';
+
+    if (active.roles.includes('admin')) return '/admin';
+    if (active.roles.includes('receptionist')) return '/reception';
+    if (active.roles.includes('doctor')) return '/doctor';
+    if (active.roles.includes('accountant')) return '/finance';
+    if (active.roles.includes('patient')) return '/portal';
+
+    return '/login';
+  },
+  [user],
+);
 
   const value = useMemo<AuthContextValue>(
     () => ({
