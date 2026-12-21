@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Link, useLocation, useSearchParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
-import { Edit2, Phone, RotateCcw, Search, UserPlus } from 'lucide-react';
+import { Edit2, Eye, Phone, RotateCcw, Search, UserPlus } from 'lucide-react';
 import { fetchPatients, getPatientDisplayName } from '@/api/patients';
 import { BLOOD_GROUPS } from '@/features/patients/schemas/patientSchema';
 import { PageHeader } from '@/components/layout/PageHeader';
@@ -202,13 +202,21 @@ const filteredPatients = (data?.items ?? []).filter((patient) => {
                     key={patient.id}
                     className="transition hover:bg-slate-50/70 dark:hover:bg-[#15242D]"
                   >
-                    <td className="whitespace-nowrap px-5 py-3.5 font-mono text-xs font-bold text-teal-600 dark:text-teal-400">
-                      {patient.patient_number}
+                    <td className="whitespace-nowrap px-5 py-3.5 font-mono text-xs font-bold">
+                      <Link
+                        to={`${basePath}/${patient.id}`}
+                        className="text-teal-600 hover:underline dark:text-teal-400"
+                      >
+                        {patient.patient_number}
+                      </Link>
                     </td>
                     <td className="px-5 py-3.5">
-                      <p className="font-semibold text-slate-900 dark:text-white">
+                      <Link
+                        to={`${basePath}/${patient.id}`}
+                        className="font-semibold text-slate-900 hover:text-teal-600 dark:text-white dark:hover:text-teal-400"
+                      >
                         {getPatientDisplayName(patient)}
-                      </p>
+                      </Link>
                       {patient.national_id && (
                         <p className="font-mono text-xs text-slate-500 dark:text-slate-400">
                           ID: {patient.national_id}
@@ -245,15 +253,24 @@ const filteredPatients = (data?.items ?? []).filter((patient) => {
                       </Badge>
                     </td>
                     <td className="px-5 py-3.5 text-right">
-                      <Can permission="patients.update">
+                      <div className="inline-flex items-center justify-end gap-2">
                         <Link
-                          to={`${basePath}/${patient.id}/edit`}
+                          to={`${basePath}/${patient.id}`}
                           className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50 dark:border-[#1E323D] dark:bg-[#13222B] dark:text-slate-200 dark:hover:bg-[#192C38]"
                         >
-                          <Edit2 className="h-3.5 w-3.5" />
-                          Edit
+                          <Eye className="h-3.5 w-3.5" />
+                          Profile
                         </Link>
-                      </Can>
+                        <Can permission="patients.update">
+                          <Link
+                            to={`${basePath}/${patient.id}/edit`}
+                            className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50 dark:border-[#1E323D] dark:bg-[#13222B] dark:text-slate-200 dark:hover:bg-[#192C38]"
+                          >
+                            <Edit2 className="h-3.5 w-3.5" />
+                            Edit
+                          </Link>
+                        </Can>
+                      </div>
                     </td>
                   </tr>
                 ))}

@@ -1,5 +1,5 @@
 import axios from 'axios';
-import { apiClient, unwrapData, unwrapList } from '@/api/client';
+import { apiClient, NormalizedApiError, unwrapData, unwrapList } from '@/api/client';
 import type { ApiList, ApiResponse, Id } from '@/types/api';
 
 export type Gender = 'male' | 'female' | 'other';
@@ -152,4 +152,153 @@ export function extractDuplicateCandidatesFromError(err: unknown): PatientRecord
     }
   }
   return [];
+}
+
+export interface PatientAppointmentItem {
+  id: Id;
+  appointment_number?: string;
+  scheduled_at?: string;
+  appointment_date?: string;
+  start_time?: string;
+  status: string;
+  reason?: string | null;
+  doctor?: { id: Id; name?: string; specialization?: string };
+}
+
+export interface PatientAdmissionItem {
+  id: Id;
+  admission_number?: string;
+  admitted_at?: string;
+  discharged_at?: string | null;
+  status: string;
+  diagnosis?: string | null;
+  ward?: { id: Id; name: string };
+  bed?: { id: Id; bed_number: string };
+  doctor?: { id: Id; name?: string };
+}
+
+export interface PatientInvoiceItem {
+  id: Id;
+  invoice_number: string;
+  status: string;
+  total_amount: number | string;
+  paid_amount?: number | string;
+  balance_due?: number | string;
+  created_at?: string;
+}
+
+export interface PatientPrescriptionItem {
+  id: Id;
+  prescription_number?: string;
+  diagnosis?: string | null;
+  notes?: string | null;
+  created_at?: string;
+  doctor?: { id: Id; name?: string };
+}
+
+export interface PatientMedicalHistoryItem {
+  id: Id;
+  record_type?: string;
+  title?: string;
+  diagnosis?: string | null;
+  notes?: string | null;
+  recorded_at?: string;
+  created_at?: string;
+  doctor?: { id: Id; name?: string };
+}
+
+export type PatientTabKey =
+  | 'appointments'
+  | 'admissions'
+  | 'invoices'
+  | 'prescriptions'
+  | 'history';
+
+const TAB_ENDPOINTS: Record<PatientTabKey, (id: Id) => string> = {
+  appointments: (id) => `/patients/${id}/appointments`,
+  admissions: (id) => `/patients/${id}/admissions`,
+  invoices: (id) => `/patients/${id}/invoices`,
+  prescriptions: (id) => `/patients/${id}/prescriptions`,
+  history: (id) => `/patients/${id}/medical-records`,
+};
+
+function isHttpStatus(err: unknown, status: number): boolean {
+  if (err instanceof NormalizedApiError) return err.status === status;
+  if (axios.isAxiosError(err)) return err.response?.status === status;
+  return false;
+}
+
+export async function fetchPatientTabItems<T>(patientId: Id, tab: PatientTabKey): Promise<T[]> {
+  try {
+    const res = await apiClient.get<ApiList<T> | ApiResponse<T[]>>(TAB_ENDPOINTS[tab](patientId), {
+      params: { per_page: 25 },
+    });
+    const raw = res.data.data;
+    return Array.isArray(raw) ? raw : [];
+  } catch (err) {
+    if (isHttpStatus(err, 404)) {
+      const fallbackMap: Record<PatientTabKey, string> = {
+        appointments: '/appointments',
+        admissions: '/admissions',
+        invoices: '/invoices',
+        prescriptions: '/prescriptions',
+        history: '/medical-records',
+      };
+      try {
+        const fallback = await apiClient.get<ApiList<T> | ApiResponse<T[]>>(fallbackMap[tab], {
+          params: { patient_id: patientId, 'filter[patient_id]': patientId, per_page: 25 },
+        });
+        const raw = fallback.data.data;
+        return Array.isArray(raw) ? raw : [];
+      } catch (fallbackErr) {
+        if (isHttpStatus(fallbackErr, 404)) {
+          return [];
+        }
+        throw fallbackErr;
+      }
+    }
+    throw err;
+  }
+}
+
+export function calculatePatientAge(dateOfBirth?: string | null): string {
+  if (!dateOfBirth) return 'Unknown age';
+  const dob = new Date(dateOfBirth);
+  if (Number.isNaN(dob.getTime())) return 'Unknown age';
+
+  const today = new Date();
+  let years = today.getFullYear() - dob.getFullYear();
+  const monthDiff = today.getMonth() - dob.getMonth();
+  if (monthDiff < 0 || (monthDiff === 0 && today.getDate() < dob.getDate())) {
+    years--;
+  }
+
+  if (years < 1) {
+    const months = Math.max(
+      0,
+      (today.getFullYear() - dob.getFullYear()) * 12 + (today.getMonth() - dob.getMonth()),
+    );
+    return `${months} mo`;
+  }
+  return `${years} yrs`;
+}
+
+export async function deactivatePatient(id: Id): Promise<void> {
+  try {
+    await apiClient.post(`/patients/${id}/deactivate`);
+  } catch (err) {
+    if (isHttpStatus(err, 404) || isHttpStatus(err, 405)) {
+      try {
+        await apiClient.patch(`/patients/${id}/deactivate`);
+        return;
+      } catch (patchErr) {
+        if (isHttpStatus(patchErr, 404) || isHttpStatus(patchErr, 405)) {
+          await apiClient.patch(`/patients/${id}`, { is_active: false });
+          return;
+        }
+        throw patchErr;
+      }
+    }
+    throw err;
+  }
 }

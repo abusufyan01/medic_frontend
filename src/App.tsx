@@ -25,6 +25,7 @@ import { AuditLogsPage } from '@/features/audit/pages/AuditLogsPage';
 import { PatientsListPage } from '@/features/patients/pages/PatientsListPage';
 import { PatientCreatePage } from '@/features/patients/pages/PatientCreatePage';
 import { PatientEditPage } from '@/features/patients/pages/PatientEditPage';
+import { PatientProfilePage } from '@/features/patients/pages/PatientProfilePage';
 import { ForbiddenPage } from '@/app/ForbiddenPage';
 import { NotFoundPage } from '@/app/NotFoundPage';
 import { HealthCheckPage } from '@/app/HealthCheckPage';
@@ -82,6 +83,14 @@ export function App() {
                       element={
                         <PermissionRoute permission="patients.create">
                           <PatientCreatePage />
+                        </PermissionRoute>
+                      }
+                    />
+                    <Route
+                      path="/admin/patients/:id"
+                      element={
+                        <PermissionRoute permission="patients.view">
+                          <PatientProfilePage />
                         </PermissionRoute>
                       }
                     />
@@ -145,6 +154,14 @@ export function App() {
                       element={
                         <PermissionRoute permission="patients.create">
                           <PatientCreatePage />
+                        </PermissionRoute>
+                      }
+                    />
+                    <Route
+                      path="/reception/patients/:id"
+                      element={
+                        <PermissionRoute permission="patients.view">
+                          <PatientProfilePage />
                         </PermissionRoute>
                       }
                     />
