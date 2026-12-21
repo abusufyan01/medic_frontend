@@ -202,6 +202,7 @@ export const ROLE_NAV_CONFIG: Record<Role, RoleWorkspaceConfig> = {
         permission: 'medical_records.view',
       },
       { label: 'Bills & Receipts', to: '/portal/bills', icon: Receipt, permission: 'invoices.view' },
+      { label: 'My Profile', to: '/portal/profile', icon: Users },
     ],
   },
 };

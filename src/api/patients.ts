@@ -302,3 +302,49 @@ export async function deactivatePatient(id: Id): Promise<void> {
     throw err;
   }
 }
+
+export interface PatientPortalContactPayload {
+  phone: string;
+  email?: string | null;
+  address?: string | null;
+  city?: string | null;
+  emergency_contact_name?: string | null;
+  emergency_contact_phone?: string | null;
+  emergency_contact_relation?: string | null;
+}
+
+export async function fetchMyPatientProfile(): Promise<PatientRecord> {
+  const patientId = await resolveCurrentPatientId();
+  return fetchPatient(patientId);
+}
+
+export async function updateMyPatientProfile(
+  payload: PatientPortalContactPayload,
+): Promise<PatientRecord> {
+  const patientId = await resolveCurrentPatientId();
+  return unwrapData<PatientRecord>(
+    apiClient.patch<ApiResponse<PatientRecord>>(`/patients/${patientId}`, payload),
+  );
+}
+
+async function resolveCurrentPatientId(): Promise<Id> {
+  // 1. Check /auth/me for patient_id or nested patient object
+  const meRes = await apiClient.get<{
+    data?: {
+      id?: Id;
+      patient_id?: Id | null;
+      patient?: { id?: Id } | null;
+    };
+  }>('/auth/me');
+
+  const me = meRes.data?.data;
+  if (me?.patient_id) return me.patient_id;
+  if (me?.patient?.id) return me.patient.id;
+
+  // 2. Fallback: query /patients (scoped by backend policy to the logged-in patient)
+  const list = await fetchPatients({ page: 1, per_page: 5 });
+  const match = list.items.find((p) => p.user_id === me?.id) ?? list.items[0];
+  if (match) return match.id;
+
+  throw new Error('No patient profile is linked to this user account.');
+}

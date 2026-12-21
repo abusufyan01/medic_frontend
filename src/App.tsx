@@ -26,6 +26,7 @@ import { PatientsListPage } from '@/features/patients/pages/PatientsListPage';
 import { PatientCreatePage } from '@/features/patients/pages/PatientCreatePage';
 import { PatientEditPage } from '@/features/patients/pages/PatientEditPage';
 import { PatientProfilePage } from '@/features/patients/pages/PatientProfilePage';
+import { PatientPortalProfilePage } from '@/features/patients/pages/PatientPortalProfilePage';
 import { ForbiddenPage } from '@/app/ForbiddenPage';
 import { NotFoundPage } from '@/app/NotFoundPage';
 import { HealthCheckPage } from '@/app/HealthCheckPage';
@@ -194,6 +195,7 @@ export function App() {
 
                     {/* Patient Portal Routes */}
                     <Route path="/portal" element={<PatientDashboardPage />} />
+                    <Route path="/portal/profile" element={<PatientPortalProfilePage />} />
                     <Route
                       path="/portal/*"
                       element={<ModuleShellPlaceholder eyebrow="Patient Portal" title="Patient Module" />}

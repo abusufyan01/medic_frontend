@@ -3,6 +3,7 @@ import {
   CalendarPlus,
   FileText,
   Pill,
+  UserCheck,
   Receipt,
   Stethoscope,
 } from 'lucide-react';
@@ -20,11 +21,18 @@ const PATIENT_METRICS: DashboardMetricItem[] = [
 ];
 
 const PATIENT_ACTIONS: QuickActionItem[] = [
+
   {
     label: 'Book an Appointment',
     description: 'Browse specialists, pick an available time slot, and confirm.',
     to: '/portal/book',
     icon: CalendarPlus,
+  },
+  {
+    label: 'My Profile & Contacts',
+    description: 'Review your hospital record and update phone, address, or emergency contact.',
+    to: '/portal/profile',
+    icon: UserCheck,
   },
   {
     label: 'Find Doctors',
