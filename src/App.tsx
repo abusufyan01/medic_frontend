@@ -27,6 +27,7 @@ import { PatientCreatePage } from '@/features/patients/pages/PatientCreatePage';
 import { PatientEditPage } from '@/features/patients/pages/PatientEditPage';
 import { PatientProfilePage } from '@/features/patients/pages/PatientProfilePage';
 import { PatientPortalProfilePage } from '@/features/patients/pages/PatientPortalProfilePage';
+import { DoctorsDirectoryPage } from '@/features/doctors/pages/DoctorsDirectoryPage';
 import { ForbiddenPage } from '@/app/ForbiddenPage';
 import { NotFoundPage } from '@/app/NotFoundPage';
 import { HealthCheckPage } from '@/app/HealthCheckPage';
@@ -139,9 +140,11 @@ export function App() {
                       path="/admin/*"
                       element={<ModuleShellPlaceholder eyebrow="Admin Panel" title="Module View" />}
                     />
+                    <Route path="/admin/doctors" element={<DoctorsDirectoryPage />} />
 
                     {/* Receptionist Routes */}
                     <Route path="/reception" element={<ReceptionDashboardPage />} />
+                    <Route path="/reception/doctors" element={<DoctorsDirectoryPage />} />
                     <Route
                       path="/reception/patients"
                       element={
@@ -195,12 +198,12 @@ export function App() {
 
                     {/* Patient Portal Routes */}
                     <Route path="/portal" element={<PatientDashboardPage />} />
+                    <Route path="/portal/doctors" element={<DoctorsDirectoryPage />} />
                     <Route path="/portal/profile" element={<PatientPortalProfilePage />} />
                     <Route
                       path="/portal/*"
                       element={<ModuleShellPlaceholder eyebrow="Patient Portal" title="Patient Module" />}
                     />
-
                     {/* Shared Routes */}
                     <Route
                       path="/notifications"
