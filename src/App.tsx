@@ -22,6 +22,9 @@ import { UsersListPage } from '@/features/users/pages/UsersListPage';
 import { RolesPermissionsPage } from '@/features/users/pages/RolesPermissionsPage';
 import { SettingsPage } from '@/features/settings/pages/SettingsPage';
 import { AuditLogsPage } from '@/features/audit/pages/AuditLogsPage';
+import { PatientsListPage } from '@/features/patients/pages/PatientsListPage';
+import { PatientCreatePage } from '@/features/patients/pages/PatientCreatePage';
+import { PatientEditPage } from '@/features/patients/pages/PatientEditPage';
 import { ForbiddenPage } from '@/app/ForbiddenPage';
 import { NotFoundPage } from '@/app/NotFoundPage';
 import { HealthCheckPage } from '@/app/HealthCheckPage';
@@ -67,6 +70,30 @@ export function App() {
                     {/* Admin Routes */}
                     <Route path="/admin" element={<AdminDashboardPage />} />
                     <Route
+                      path="/admin/patients"
+                      element={
+                        <PermissionRoute permission="patients.view">
+                          <PatientsListPage />
+                        </PermissionRoute>
+                      }
+                    />
+                    <Route
+                      path="/admin/patients/new"
+                      element={
+                        <PermissionRoute permission="patients.create">
+                          <PatientCreatePage />
+                        </PermissionRoute>
+                      }
+                    />
+                    <Route
+                      path="/admin/patients/:id/edit"
+                      element={
+                        <PermissionRoute permission="patients.update">
+                          <PatientEditPage />
+                        </PermissionRoute>
+                      }
+                    />
+                    <Route
                       path="/admin/users"
                       element={
                         <PermissionRoute permission="users.view">
@@ -105,6 +132,30 @@ export function App() {
 
                     {/* Receptionist Routes */}
                     <Route path="/reception" element={<ReceptionDashboardPage />} />
+                    <Route
+                      path="/reception/patients"
+                      element={
+                        <PermissionRoute permission="patients.view">
+                          <PatientsListPage />
+                        </PermissionRoute>
+                      }
+                    />
+                    <Route
+                      path="/reception/patients/new"
+                      element={
+                        <PermissionRoute permission="patients.create">
+                          <PatientCreatePage />
+                        </PermissionRoute>
+                      }
+                    />
+                    <Route
+                      path="/reception/patients/:id/edit"
+                      element={
+                        <PermissionRoute permission="patients.update">
+                          <PatientEditPage />
+                        </PermissionRoute>
+                      }
+                    />
                     <Route
                       path="/reception/*"
                       element={<ModuleShellPlaceholder eyebrow="Reception Desk" title="Reception Module" />}
