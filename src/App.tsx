@@ -28,6 +28,11 @@ import { PatientEditPage } from '@/features/patients/pages/PatientEditPage';
 import { PatientProfilePage } from '@/features/patients/pages/PatientProfilePage';
 import { PatientPortalProfilePage } from '@/features/patients/pages/PatientPortalProfilePage';
 import { DoctorsDirectoryPage } from '@/features/doctors/pages/DoctorsDirectoryPage';
+import { AdminDoctorsListPage } from '@/features/doctors/pages/AdminDoctorsListPage';
+import { AdminDoctorCreatePage } from '@/features/doctors/pages/AdminDoctorCreatePage';
+import { AdminDoctorEditPage } from '@/features/doctors/pages/AdminDoctorEditPage';
+import { DepartmentsPage } from '@/features/doctors/pages/DepartmentsPage';
+import { SpecializationsPage } from '@/features/doctors/pages/SpecializationsPage';
 import { ForbiddenPage } from '@/app/ForbiddenPage';
 import { NotFoundPage } from '@/app/NotFoundPage';
 import { HealthCheckPage } from '@/app/HealthCheckPage';
@@ -72,6 +77,12 @@ export function App() {
                   <Route element={<AppLayout />}>
                     {/* Admin Routes */}
                     <Route path="/admin" element={<AdminDashboardPage />} />
+                    <Route path="/admin" element={<AdminDashboardPage />} />
+                    <Route path="/admin/doctors" element={<AdminDoctorsListPage />} />
+                    <Route path="/admin/doctors/new" element={<AdminDoctorCreatePage />} />
+                    <Route path="/admin/doctors/:id/edit" element={<AdminDoctorEditPage />} />
+                    <Route path="/admin/doctors/departments" element={<DepartmentsPage />} />
+                    <Route path="/admin/doctors/specializations" element={<SpecializationsPage />} />
                     <Route
                       path="/admin/patients"
                       element={

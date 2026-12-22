@@ -74,16 +74,18 @@ export function getDoctorDisplayName(doc: DoctorRecord): string {
   return /^dr\.?\s/i.test(raw) ? raw : `Dr. ${raw}`;
 }
 
-export function getDoctorSpecializationName(doc: DoctorRecord): string {
-  if (!doc.specialization) return 'General Medicine';
-  if (typeof doc.specialization === 'string') return doc.specialization;
-  return doc.specialization.name || 'General Medicine';
+export function getDoctorSpecializationName(doc: Pick<DoctorRecord, 'specialization'>): string {
+  if (!doc.specialization) return '';
+  return typeof doc.specialization === 'string'
+    ? doc.specialization
+    : doc.specialization.name ?? '';
 }
 
-export function getDoctorDepartmentName(doc: DoctorRecord): string {
+export function getDoctorDepartmentName(doc: Pick<DoctorRecord, 'department'>): string {
   if (!doc.department) return '';
-  if (typeof doc.department === 'string') return doc.department;
-  return doc.department.name || '';
+  return typeof doc.department === 'string'
+    ? doc.department
+    : doc.department.name ?? '';
 }
 
 export function formatScheduleDay(day: unknown): string {
@@ -178,3 +180,155 @@ export async function fetchDoctorAvailableSlots(
     throw err;
   }
 }
+
+export interface DepartmentRecord {
+  id: Id;
+  name: string;
+  code?: string | null;
+  description?: string | null;
+  is_active?: boolean;
+  doctors_count?: number;
+}
+
+export interface SpecializationRecord {
+  id: Id;
+  name: string;
+  department_id?: Id | null;
+  department?: { id: Id; name: string } | null;
+  description?: string | null;
+  is_active?: boolean;
+  doctors_count?: number;
+}
+
+export interface DoctorUpsertPayload {
+  name: string;
+  email: string;
+  password?: string;
+  department_id?: Id | null;
+  specialization_id?: Id | null;
+  specialization?: string;
+  license_number?: string | null;
+  qualification?: string | null;
+  experience_years?: number | null;
+  consultation_fee: number;
+  slot_duration_minutes: number;
+  bio?: string | null;
+  is_active?: boolean;
+}
+
+export async function createDoctor(payload: DoctorUpsertPayload): Promise<DoctorRecord> {
+  return unwrapData<DoctorRecord>(apiClient.post<ApiResponse<DoctorRecord>>('/doctors', payload));
+}
+
+export async function updateDoctor(
+  id: Id,
+  payload: Partial<DoctorUpsertPayload>,
+): Promise<DoctorRecord> {
+  return unwrapData<DoctorRecord>(
+    apiClient.patch<ApiResponse<DoctorRecord>>(`/doctors/${id}`, payload),
+  );
+}
+
+export async function deactivateDoctor(id: Id): Promise<void> {
+  try {
+    await apiClient.delete(`/doctors/${id}`);
+  } catch (err) {
+    if (axios.isAxiosError(err) && err.response?.status === 405) {
+      await apiClient.patch(`/doctors/${id}`, { is_active: false });
+      return;
+    }
+    throw err;
+  }
+}
+
+// --- Departments Master Data ---
+export async function fetchDepartments(): Promise<DepartmentRecord[]> {
+  try {
+    const res = await apiClient.get<ApiList<DepartmentRecord> | ApiResponse<DepartmentRecord[]>>(
+      '/departments',
+      { params: { per_page: 100 } },
+    );
+    const raw = res.data.data;
+    return Array.isArray(raw) ? raw : [];
+  } catch (err) {
+    if (axios.isAxiosError(err) && err.response?.status === 404) {
+      return [];
+    }
+    throw err;
+  }
+}
+
+export async function createDepartment(payload: {
+  name: string;
+  code?: string | null;
+  description?: string | null;
+  is_active?: boolean;
+}): Promise<DepartmentRecord> {
+  return unwrapData<DepartmentRecord>(
+    apiClient.post<ApiResponse<DepartmentRecord>>('/departments', payload),
+  );
+}
+
+export async function updateDepartment(
+  id: Id,
+  payload: {
+    name: string;
+    code?: string | null;
+    description?: string | null;
+    is_active?: boolean;
+  },
+): Promise<DepartmentRecord> {
+  return unwrapData<DepartmentRecord>(
+    apiClient.patch<ApiResponse<DepartmentRecord>>(`/departments/${id}`, payload),
+  );
+}
+
+export async function deleteDepartment(id: Id): Promise<void> {
+  await apiClient.delete(`/departments/${id}`);
+}
+
+// --- Specializations Master Data ---
+export async function fetchSpecializations(): Promise<SpecializationRecord[]> {
+  try {
+    const res = await apiClient.get<
+      ApiList<SpecializationRecord> | ApiResponse<SpecializationRecord[]>
+    >('/specializations', { params: { per_page: 100 } });
+    const raw = res.data.data;
+    return Array.isArray(raw) ? raw : [];
+  } catch (err) {
+    if (axios.isAxiosError(err) && err.response?.status === 404) {
+      return [];
+    }
+    throw err;
+  }
+}
+
+export async function createSpecialization(payload: {
+  name: string;
+  department_id?: Id | null;
+  description?: string | null;
+  is_active?: boolean;
+}): Promise<SpecializationRecord> {
+  return unwrapData<SpecializationRecord>(
+    apiClient.post<ApiResponse<SpecializationRecord>>('/specializations', payload),
+  );
+}
+
+export async function updateSpecialization(
+  id: Id,
+  payload: {
+    name: string;
+    department_id?: Id | null;
+    description?: string | null;
+    is_active?: boolean;
+  },
+): Promise<SpecializationRecord> {
+  return unwrapData<SpecializationRecord>(
+    apiClient.patch<ApiResponse<SpecializationRecord>>(`/specializations/${id}`, payload),
+  );
+}
+
+export async function deleteSpecialization(id: Id): Promise<void> {
+  await apiClient.delete(`/specializations/${id}`);
+}
+
