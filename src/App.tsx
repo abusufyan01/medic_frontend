@@ -35,6 +35,9 @@ import { DepartmentsPage } from '@/features/doctors/pages/DepartmentsPage';
 import { SpecializationsPage } from '@/features/doctors/pages/SpecializationsPage';
 import { DoctorSchedulePage } from '@/features/doctors/pages/DoctorSchedulePage';
 import { PriceListPage } from '@/features/billing/pages/PriceListPage';
+import { InvoicesListPage } from '@/features/billing/pages/InvoicesListPage';
+import { InvoiceFormPage } from '@/features/billing/pages/InvoiceFormPage';
+import { InvoiceDetailPage } from '@/features/billing/pages/InvoiceDetailPage';
 import { ForbiddenPage } from '@/app/ForbiddenPage';
 import { NotFoundPage } from '@/app/NotFoundPage';
 import { HealthCheckPage } from '@/app/HealthCheckPage';
@@ -85,8 +88,13 @@ export function App() {
                     <Route path="/admin/doctors/:id/edit" element={<AdminDoctorEditPage />} />
                     <Route path="/admin/doctors/departments" element={<DepartmentsPage />} />
                     <Route path="/admin/doctors/specializations" element={<SpecializationsPage />} />
-                    <Route path="/admin/billing" element={<PriceListPage />} />
-                    <Route path="/admin/billing/price-list" element={<PriceListPage />} />
+                    <Route path="/admin/billing" element={<InvoicesListPage />} />
+<Route path="/admin/billing/invoices" element={<InvoicesListPage />} />
+<Route path="/admin/billing/invoices/new" element={<InvoiceFormPage />} />
+<Route path="/admin/billing/invoices/:id" element={<InvoiceDetailPage />} />
+<Route path="/admin/billing/invoices/:id/edit" element={<InvoiceFormPage />} />
+<Route path="/admin/billing/price-list" element={<PriceListPage />} />
+                    
                     <Route
                       path="/admin/patients"
                       element={
@@ -155,6 +163,12 @@ export function App() {
                     />
 
                     <Route path="/admin/billing/price-list" element={<PriceListPage />} />
+                    <Route path="/admin/billing" element={<InvoicesListPage />} />
+<Route path="/admin/billing/invoices" element={<InvoicesListPage />} />
+<Route path="/admin/billing/invoices/new" element={<InvoiceFormPage />} />
+<Route path="/admin/billing/invoices/:id" element={<InvoiceDetailPage />} />
+<Route path="/admin/billing/invoices/:id/edit" element={<InvoiceFormPage />} />
+<Route path="/admin/billing/price-list" element={<PriceListPage />} />
                     <Route
                       path="/admin/*"
                       element={<ModuleShellPlaceholder eyebrow="Admin Panel" title="Module View" />}
@@ -200,6 +214,10 @@ export function App() {
                       path="/reception/*"
                       element={<ModuleShellPlaceholder eyebrow="Reception Desk" title="Reception Module" />}
                     />
+                    <Route path="/reception/invoices" element={<InvoicesListPage />} />
+<Route path="/reception/invoices/new" element={<InvoiceFormPage />} />
+<Route path="/reception/invoices/:id" element={<InvoiceDetailPage />} />
+<Route path="/reception/invoices/:id/edit" element={<InvoiceFormPage />} />
 
                     {/* Doctor Routes */}
                     <Route path="/doctor" element={<DoctorDashboardPage />} />
@@ -217,6 +235,11 @@ export function App() {
                       path="/finance/*"
                       element={<ModuleShellPlaceholder eyebrow="Finance Workspace" title="Finance Module" />}
                     />
+                    <Route path="/finance/invoices" element={<InvoicesListPage />} />
+<Route path="/finance/invoices/new" element={<InvoiceFormPage />} />
+<Route path="/finance/invoices/:id" element={<InvoiceDetailPage />} />
+<Route path="/finance/invoices/:id/edit" element={<InvoiceFormPage />} />
+<Route path="/finance/price-list" element={<PriceListPage />} />
 
                     {/* Patient Portal Routes */}
                     <Route path="/portal" element={<PatientDashboardPage />} />
