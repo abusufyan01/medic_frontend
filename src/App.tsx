@@ -34,6 +34,7 @@ import { AdminDoctorEditPage } from '@/features/doctors/pages/AdminDoctorEditPag
 import { DepartmentsPage } from '@/features/doctors/pages/DepartmentsPage';
 import { SpecializationsPage } from '@/features/doctors/pages/SpecializationsPage';
 import { DoctorSchedulePage } from '@/features/doctors/pages/DoctorSchedulePage';
+import { PriceListPage } from '@/features/billing/pages/PriceListPage';
 import { ForbiddenPage } from '@/app/ForbiddenPage';
 import { NotFoundPage } from '@/app/NotFoundPage';
 import { HealthCheckPage } from '@/app/HealthCheckPage';
@@ -84,6 +85,8 @@ export function App() {
                     <Route path="/admin/doctors/:id/edit" element={<AdminDoctorEditPage />} />
                     <Route path="/admin/doctors/departments" element={<DepartmentsPage />} />
                     <Route path="/admin/doctors/specializations" element={<SpecializationsPage />} />
+                    <Route path="/admin/billing" element={<PriceListPage />} />
+                    <Route path="/admin/billing/price-list" element={<PriceListPage />} />
                     <Route
                       path="/admin/patients"
                       element={
@@ -150,6 +153,8 @@ export function App() {
                         </PermissionRoute>
                       }
                     />
+
+                    <Route path="/admin/billing/price-list" element={<PriceListPage />} />
                     <Route
                       path="/admin/*"
                       element={<ModuleShellPlaceholder eyebrow="Admin Panel" title="Module View" />}
@@ -207,6 +212,7 @@ export function App() {
 
                     {/* Accountant Routes */}
                     <Route path="/finance" element={<FinanceDashboardPage />} />
+                    <Route path="/finance/price-list" element={<PriceListPage />} />
                     <Route
                       path="/finance/*"
                       element={<ModuleShellPlaceholder eyebrow="Finance Workspace" title="Finance Module" />}
