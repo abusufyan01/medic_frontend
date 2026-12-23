@@ -1,0 +1,361 @@
+openapi: 3.1.0
+info:
+  title: MediCore HMS — Phase 3 Doctors, Master Data & Schedules API
+  version: 1.0.0
+  description: >
+    Verified OpenAPI specification for Doctor Directory, Admin Doctor Provisioning,
+    Departments & Specializations Master Data, Weekly Availability Schedules, Doctor Leaves,
+    and Slot Boundary Generation.
+servers:
+  - url: http://localhost:8000/api/v1
+    description: Local Development API
+paths:
+  /doctors:
+    get:
+      summary: List and filter active doctors with schedules and next available slot
+      security:
+        - sanctumCookie: []
+      parameters:
+        - name: q
+          in: query
+          schema:
+            type: string
+          description: Search by doctor name, specialization, department, or doctor_number
+        - name: specialization
+          in: query
+          schema:
+            type: string
+        - name: is_active
+          in: query
+          schema:
+            type: string
+            enum: ['0', '1']
+        - name: page
+          in: query
+          schema:
+            type: integer
+            default: 1
+        - name: per_page
+          in: query
+          schema:
+            type: integer
+            default: 12
+      responses:
+        '200':
+          description: Paginated list of doctors (accessible to Admin, Receptionist, Doctor, and Patient)
+    post:
+      summary: Create a doctor user account and clinical profile (Admin only)
+      security:
+        - sanctumCookie: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DoctorUpsertRequest'
+      responses:
+        '201':
+          description: Doctor user and clinical profile created
+        '403':
+          description: Forbidden for non-admin roles (Receptionist/Doctor/Patient)
+        '422':
+          description: Field-level validation error
+
+  /doctors/{id}:
+    get:
+      summary: Get single doctor profile and schedule summary
+      security:
+        - sanctumCookie: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        '200':
+          description: Doctor profile details
+        '404':
+          description: Doctor not found
+    patch:
+      summary: Update doctor user account or clinical profile (Admin only)
+      security:
+        - sanctumCookie: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DoctorUpsertRequest'
+      responses:
+        '200':
+          description: Doctor profile updated
+        '403':
+          description: Forbidden for non-admin roles
+    delete:
+      summary: Deactivate doctor profile (Admin only; blocked if upcoming appointments exist)
+      security:
+        - sanctumCookie: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        '200':
+          description: Doctor deactivated
+        '409':
+          description: Conflict — doctor has upcoming scheduled appointments or active admissions
+
+  /doctors/{id}/schedules:
+    get:
+      summary: Fetch weekly availability windows for a doctor
+      security:
+        - sanctumCookie: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        '200':
+          description: Weekly schedule entries (day_of_week 0-6, start_time, end_time, slot_duration_minutes)
+    put:
+      summary: Replace weekly availability schedule for a doctor (Doctor own or Admin any)
+      security:
+        - sanctumCookie: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [schedules]
+              properties:
+                schedules:
+                  type: array
+                  items:
+                    $ref: '#/components/schemas/DoctorScheduleItem'
+      responses:
+        '200':
+          description: Weekly schedule saved
+        '403':
+          description: Forbidden if a doctor attempts to modify another doctor's schedule
+        '422':
+          description: Invalid slot boundaries (end_time <= start_time or invalid slot duration)
+
+  /doctors/{id}/leaves:
+    get:
+      summary: List scheduled leaves for a doctor
+      security:
+        - sanctumCookie: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        '200':
+          description: Array of doctor leave ranges
+    post:
+      summary: Add a leave range for a doctor (Doctor own or Admin any)
+      security:
+        - sanctumCookie: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [start_date, end_date]
+              properties:
+                start_date:
+                  type: string
+                  format: date
+                end_date:
+                  type: string
+                  format: date
+                reason:
+                  type: string
+                  nullable: true
+      responses:
+        '201':
+          description: Leave recorded; overlapping slots excluded from availability
+        '422':
+          description: Past date or overlapping leave validation failure
+
+  /doctors/{id}/leaves/{leaveId}:
+    delete:
+      summary: Remove a scheduled leave entry
+      security:
+        - sanctumCookie: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+        - name: leaveId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        '200':
+          description: Leave removed
+
+  /doctors/{id}/slots:
+    get:
+      summary: Compute bookable time slots for a doctor on a given date
+      description: >
+        Applies weekly shift boundaries (last slot ends <= shift end_time), excludes past times
+        for today, excludes approved doctor leaves, and excludes held/booked appointments.
+      security:
+        - sanctumCookie: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+        - name: date
+          in: query
+          required: true
+          schema:
+            type: string
+            format: date
+      responses:
+        '200':
+          description: List of available time slots for the requested date (empty array on leave/off-days/past dates)
+
+  /departments:
+    get:
+      summary: List hospital departments
+      security:
+        - sanctumCookie: []
+      responses:
+        '200':
+          description: List of departments
+    post:
+      summary: Create hospital department (Admin only)
+      security:
+        - sanctumCookie: []
+      responses:
+        '201':
+          description: Department created
+
+  /specializations:
+    get:
+      summary: List medical specializations
+      security:
+        - sanctumCookie: []
+      responses:
+        '200':
+          description: List of specializations
+    post:
+      summary: Create medical specialization (Admin only)
+      security:
+        - sanctumCookie: []
+      responses:
+        '201':
+          description: Specialization created
+
+components:
+  securitySchemes:
+    sanctumCookie:
+      type: apiKey
+      in: cookie
+      name: medicore_hms_session
+  schemas:
+    DoctorUpsertRequest:
+      type: object
+      required:
+        - name
+        - email
+        - specialization
+        - consultation_fee
+        - slot_duration_minutes
+      properties:
+        name:
+          type: string
+        email:
+          type: string
+          format: email
+        password:
+          type: string
+          minLength: 8
+        department_id:
+          type: integer
+          nullable: true
+        specialization_id:
+          type: integer
+          nullable: true
+        specialization:
+          type: string
+        license_number:
+          type: string
+          nullable: true
+        qualification:
+          type: string
+          nullable: true
+        experience_years:
+          type: integer
+          minimum: 0
+        consultation_fee:
+          type: number
+          minimum: 0
+        slot_duration_minutes:
+          type: integer
+          minimum: 5
+          maximum: 120
+        bio:
+          type: string
+          nullable: true
+        is_active:
+          type: boolean
+    DoctorScheduleItem:
+      type: object
+      required:
+        - day_of_week
+        - start_time
+        - end_time
+        - slot_duration_minutes
+        - is_active
+      properties:
+        day_of_week:
+          type: integer
+          minimum: 0
+          maximum: 6
+        start_time:
+          type: string
+          example: '09:00:00'
+        end_time:
+          type: string
+          example: '17:00:00'
+        slot_duration_minutes:
+          type: integer
+          minimum: 5
+          maximum: 120
+        is_active:
+          type: boolean
