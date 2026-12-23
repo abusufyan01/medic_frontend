@@ -60,11 +60,17 @@ describe('Admin Doctor Screens & Master Data (P3-T6)', () => {
     fireEvent.change(screen.getByLabelText(/Login Email/i), {
       target: { value: 'nadia@medicore.test' },
     });
+    fireEvent.change(screen.getByLabelText(/Phone Number/i), {
+      target: { value: '+923001234567' },
+    });
     fireEvent.change(screen.getByLabelText(/Temporary Password/i), {
       target: { value: 'DoctorPass123!' },
     });
     fireEvent.change(screen.getByLabelText(/Specialization Title/i), {
       target: { value: 'Cardiology' },
+    });
+    fireEvent.change(screen.getByLabelText(/Medical License \/ PMDC No\./i), {
+      target: { value: 'PMDC-49102-P' },
     });
 
     fireEvent.click(screen.getByRole('button', { name: /Create Doctor Profile/i }));
@@ -74,7 +80,9 @@ describe('Admin Doctor Screens & Master Data (P3-T6)', () => {
         expect.objectContaining({
           name: 'Nadia Farooq',
           email: 'nadia@medicore.test',
+          phone: '+923001234567',
           specialization: 'Cardiology',
+          license_number: 'PMDC-49102-P',
         }),
       );
     });

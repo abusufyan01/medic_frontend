@@ -35,12 +35,12 @@ export interface DoctorRecord {
   doctor_number?: string;
   name?: string;
   full_name?: string;
-  email?: string | null;
   phone?: string | null;
   user?: {
     id: Id;
     name: string;
     email?: string;
+    phone?: string | null;
   } | null;
   department_id?: Id | null;
   department?: NamedRelation | string | null;
@@ -203,11 +203,12 @@ export interface SpecializationRecord {
 export interface DoctorUpsertPayload {
   name: string;
   email: string;
+  phone: string;
   password?: string;
   department_id?: Id | null;
   specialization_id?: Id | null;
   specialization?: string;
-  license_number?: string | null;
+  license_number: string;
   qualification?: string | null;
   experience_years?: number | null;
   consultation_fee: number;
@@ -330,5 +331,102 @@ export async function updateSpecialization(
 
 export async function deleteSpecialization(id: Id): Promise<void> {
   await apiClient.delete(`/specializations/${id}`);
+}
+
+export interface DoctorLeaveRecord {
+  id: Id;
+  doctor_id?: Id;
+  start_date: string;
+  end_date: string;
+  reason?: string | null;
+  status?: string;
+}
+
+export interface UpsertDoctorScheduleItem {
+  day_of_week: number; // 0 = Sunday .. 6 = Saturday
+  start_time: string;
+  end_time: string;
+  slot_duration_minutes: number;
+  is_active: boolean;
+}
+
+export async function fetchMyDoctorProfile(userId?: Id): Promise<DoctorRecord | null> {
+  if (userId == null) return null;
+  const list = await fetchDoctors({ per_page: 100 });
+  return list.items.find((d) => Number(d.user_id) === Number(userId)) ?? null;
+}
+
+export async function fetchDoctorSchedules(doctorId: Id): Promise<DoctorScheduleBlock[]> {
+  try {
+    const res = await apiClient.get<
+      ApiList<DoctorScheduleBlock> | ApiResponse<DoctorScheduleBlock[]>
+    >(`/doctors/${doctorId}/schedules`);
+    const raw = res.data.data;
+    return Array.isArray(raw) ? raw : [];
+  } catch (err) {
+    if (axios.isAxiosError(err) && err.response?.status === 404) {
+      const doc = await fetchDoctor(doctorId);
+      return doc.schedules ?? [];
+    }
+    throw err;
+  }
+}
+
+export async function saveDoctorSchedules(
+  doctorId: Id,
+  schedules: UpsertDoctorScheduleItem[],
+): Promise<DoctorScheduleBlock[]> {
+  try {
+    const res = await apiClient.put<
+      ApiList<DoctorScheduleBlock> | ApiResponse<DoctorScheduleBlock[]>
+    >(`/doctors/${doctorId}/schedules`, { schedules });
+    const raw = res.data.data;
+    return Array.isArray(raw) ? raw : [];
+  } catch (err) {
+    if (axios.isAxiosError(err) && err.response?.status === 405) {
+      const res = await apiClient.post<
+        ApiList<DoctorScheduleBlock> | ApiResponse<DoctorScheduleBlock[]>
+      >(`/doctors/${doctorId}/schedules`, { schedules });
+      const raw = res.data.data;
+      return Array.isArray(raw) ? raw : [];
+    }
+    throw err;
+  }
+}
+
+export async function fetchDoctorLeaves(doctorId: Id): Promise<DoctorLeaveRecord[]> {
+  try {
+    const res = await apiClient.get<
+      ApiList<DoctorLeaveRecord> | ApiResponse<DoctorLeaveRecord[]>
+    >(`/doctors/${doctorId}/leaves`);
+    const raw = res.data.data;
+    return Array.isArray(raw) ? raw : [];
+  } catch (err) {
+    if (axios.isAxiosError(err) && err.response?.status === 404) {
+      return [];
+    }
+    throw err;
+  }
+}
+
+export async function createDoctorLeave(
+  doctorId: Id,
+  payload: { start_date: string; end_date: string; reason?: string | null },
+): Promise<DoctorLeaveRecord> {
+  return unwrapData<DoctorLeaveRecord>(
+    apiClient.post<ApiResponse<DoctorLeaveRecord>>(`/doctors/${doctorId}/leaves`, payload),
+  );
+}
+
+export async function deleteDoctorLeave(doctorId: Id, leaveId: Id): Promise<void> {
+  try {
+    await apiClient.delete(`/doctors/${doctorId}/leaves/${leaveId}`);
+  } catch (err) {
+    if (axios.isAxiosError(err) && err.response?.status === 404) {
+      await apiClient.delete(`/doctor-leaves/${leaveId}`);
+      return;
+    }
+    throw err;
+  }
 }
 

@@ -64,6 +64,7 @@ export function DoctorForm({
       specialization: '',
       license_number: '',
       qualification: '',
+      phone: '',
       experience_years: 0,
       consultation_fee: 1500,
       slot_duration_minutes: 15,
@@ -91,6 +92,7 @@ export function DoctorForm({
         department_id: matchedDept ? String(matchedDept.id) : '',
         specialization_id: matchedSpec ? String(matchedSpec.id) : '',
         specialization: specName,
+        phone: initialData.phone ?? initialData.user?.phone ?? ''
       });
     }
   }, [initialData, departments, specializations, reset]);
@@ -189,6 +191,27 @@ export function DoctorForm({
               </p>
             )}
           </div>
+
+          <div>
+  <label
+    htmlFor="doc_phone"
+    className="block text-xs font-medium text-slate-700 dark:text-slate-300"
+  >
+    Phone Number <span className="text-rose-500">*</span>
+  </label>
+  <input
+    id="doc_phone"
+    type="tel"
+    placeholder="+92 300 1234567"
+    {...register('phone')}
+    className={`${INPUT_CLASS} font-mono`}
+  />
+  {errors.phone && (
+    <p className="mt-1 text-xs text-rose-600 dark:text-rose-400">
+      {errors.phone.message}
+    </p>
+  )}
+</div>
         </div>
       </div>
 
@@ -271,20 +294,25 @@ export function DoctorForm({
           </div>
 
           <div>
-            <label
-              htmlFor="license_number"
-              className="block text-xs font-medium text-slate-700 dark:text-slate-300"
-            >
-              Medical License / PMDC No.
-            </label>
-            <input
-              id="license_number"
-              type="text"
-              placeholder="e.g. PMDC-49102-P"
-              {...register('license_number')}
-              className={`${INPUT_CLASS} font-mono`}
-            />
-          </div>
+  <label
+    htmlFor="license_number"
+    className="block text-xs font-medium text-slate-700 dark:text-slate-300"
+  >
+    Medical License / PMDC No. <span className="text-rose-500">*</span>
+  </label>
+  <input
+    id="license_number"
+    type="text"
+    placeholder="e.g. PMDC-49102-P"
+    {...register('license_number')}
+    className={`${INPUT_CLASS} font-mono`}
+  />
+  {errors.license_number && (
+    <p className="mt-1 text-xs text-rose-600 dark:text-rose-400">
+      {errors.license_number.message}
+    </p>
+  )}
+</div>
 
           <div>
             <label

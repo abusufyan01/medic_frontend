@@ -33,6 +33,7 @@ import { AdminDoctorCreatePage } from '@/features/doctors/pages/AdminDoctorCreat
 import { AdminDoctorEditPage } from '@/features/doctors/pages/AdminDoctorEditPage';
 import { DepartmentsPage } from '@/features/doctors/pages/DepartmentsPage';
 import { SpecializationsPage } from '@/features/doctors/pages/SpecializationsPage';
+import { DoctorSchedulePage } from '@/features/doctors/pages/DoctorSchedulePage';
 import { ForbiddenPage } from '@/app/ForbiddenPage';
 import { NotFoundPage } from '@/app/NotFoundPage';
 import { HealthCheckPage } from '@/app/HealthCheckPage';
@@ -115,6 +116,8 @@ export function App() {
                         </PermissionRoute>
                       }
                     />
+
+                    <Route path="/admin/doctors/:id/schedule" element={<DoctorSchedulePage />} />
                     <Route
                       path="/admin/users"
                       element={
@@ -199,6 +202,8 @@ export function App() {
                       path="/doctor/*"
                       element={<ModuleShellPlaceholder eyebrow="Clinical Workspace" title="Doctor Module" />}
                     />
+
+                    <Route path="/doctor/availability" element={<DoctorSchedulePage />} />
 
                     {/* Accountant Routes */}
                     <Route path="/finance" element={<FinanceDashboardPage />} />

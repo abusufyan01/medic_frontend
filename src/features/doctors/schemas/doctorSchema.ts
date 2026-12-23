@@ -3,6 +3,7 @@ import { z } from 'zod';
 export const doctorCreateSchema = z.object({
   name: z.string().trim().min(2, 'Doctor name must be at least 2 characters').max(150),
   email: z.string().trim().email('Enter a valid login email address'),
+  phone: z.string().trim().min(7, 'Phone number is required').max(25),
   password: z
     .string()
     .min(8, 'Password must be at least 8 characters')
@@ -14,7 +15,7 @@ export const doctorCreateSchema = z.object({
     .trim()
     .min(2, 'Specialization is required')
     .max(120),
-  license_number: z.string().trim().max(80).optional(),
+  license_number: z.string().trim().min(2, 'Medical license number is required').max(80),
   qualification: z.string().trim().max(150).optional(),
   experience_years: z.number().int().min(0, 'Cannot be negative').max(70),
   consultation_fee: z.number().min(0, 'Consultation fee cannot be negative'),
