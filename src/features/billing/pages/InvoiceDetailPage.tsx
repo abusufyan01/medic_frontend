@@ -5,6 +5,7 @@ import {
   ArrowLeft,
   Ban,
   CheckCircle2,
+  CreditCard,
   Edit2,
   FileDown,
   Lock,
@@ -13,6 +14,7 @@ import {
 import {
   cancelInvoice,
   downloadInvoicePdf,
+  downloadReceiptPdf,
   fetchInvoice,
   formatInvoiceStatusLabel,
   getInvoiceBalance,
@@ -22,11 +24,18 @@ import {
   INVOICE_STATUS_TONES,
   isInvoiceEditable,
   issueInvoice,
+  recordInvoicePayment,
+  requestPaymentRefund,
+  type InvoicePaymentSummary,
+  type PaymentMethod,
 } from '@/api/billing';
 import { fetchSettings } from '@/api/settings';
 import { NormalizedApiError } from '@/api/client';
 import { useAuth } from '@/features/auth/hooks/useAuth';
 import { CancelInvoiceModal } from '@/features/billing/components/CancelInvoiceModal';
+import { RecordPaymentModal } from '@/features/billing/components/RecordPaymentModal';
+import { PaymentReceiptModal } from '@/features/billing/components/PaymentReceiptModal';
+import { RequestRefundModal } from '@/features/billing/components/RequestRefundModal';
 import { PageHeader } from '@/components/layout/PageHeader';
 import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
@@ -57,6 +66,12 @@ export function InvoiceDetailPage() {
   const [cancelError, setCancelError] = useState<string | null>(null);
   const [downloadingPdf, setDownloadingPdf] = useState(false);
 
+  const [paymentModalOpen, setPaymentModalOpen] = useState(false);
+  const [paymentError, setPaymentError] = useState<string | null>(null);
+  const [activeReceipt, setActiveReceipt] = useState<InvoicePaymentSummary | null>(null);
+  const [refundTargetPayment, setRefundTargetPayment] = useState<InvoicePaymentSummary | null>(null);
+  const [refundError, setRefundError] = useState<string | null>(null);
+
   const { data: settings } = useQuery({
     queryKey: ['settings'],
     queryFn: fetchSettings,
@@ -64,6 +79,8 @@ export function InvoiceDetailPage() {
     staleTime: 5 * 60 * 1000,
     retry: false,
   });
+
+  const currency = settings?.currency ?? 'PKR';
 
   const { data: invoice, isLoading, isError, error, refetch } = useQuery({
     queryKey: ['invoices', invoiceId],
@@ -109,6 +126,56 @@ export function InvoiceDetailPage() {
     },
   });
 
+  const paymentMutation = useMutation({
+    mutationFn: (payload: {
+      amount: number;
+      payment_method: PaymentMethod;
+      reference_number?: string | null;
+      notes?: string | null;
+      idempotency_key: string;
+    }) =>
+      recordInvoicePayment({
+        invoice_id: invoiceId,
+        ...payload,
+      }),
+    onSuccess: (recorded) => {
+      setPaymentModalOpen(false);
+      setPaymentError(null);
+      setActiveReceipt(recorded);
+      toast({
+        variant: 'success',
+        title: 'Payment recorded',
+        description: `Collected ${currency} ${Number(recorded.amount ?? 0).toLocaleString()}.`,
+      });
+      void queryClient.invalidateQueries({ queryKey: ['invoices'] });
+    },
+    onError: (err) => {
+      setPaymentError(
+        err instanceof NormalizedApiError ? err.message : 'Unable to record payment.',
+      );
+    },
+  });
+
+  const refundMutation = useMutation({
+    mutationFn: (payload: { payment_id: number; amount: number; reason: string }) =>
+      requestPaymentRefund(payload),
+    onSuccess: () => {
+      setRefundTargetPayment(null);
+      setRefundError(null);
+      toast({
+        variant: 'success',
+        title: 'Refund request submitted',
+        description: 'Your refund request has been sent to Admin for approval.',
+      });
+      void queryClient.invalidateQueries({ queryKey: ['refunds'] });
+    },
+    onError: (err) => {
+      setRefundError(
+        err instanceof NormalizedApiError ? err.message : 'Unable to submit refund request.',
+      );
+    },
+  });
+
   const handleDownloadPdf = async () => {
     if (!invoice) return;
     try {
@@ -136,10 +203,13 @@ export function InvoiceDetailPage() {
     );
   }
 
-  const currency = settings?.currency ?? 'PKR';
   const statusKey = (invoice.status || 'draft').toLowerCase();
   const isDraft = isInvoiceEditable(invoice);
   const canCancel = !isPortal && (statusKey === 'draft' || statusKey === 'issued');
+  const canRecordPayment =
+    !isPortal &&
+    (statusKey === 'issued' || statusKey === 'partially_paid') &&
+    getInvoiceBalance(invoice) > 0;
   const patientName =
     invoice.patient?.full_name ?? invoice.patient?.name ?? `Patient #${invoice.patient_id}`;
 
@@ -172,6 +242,19 @@ export function InvoiceDetailPage() {
               <FileDown className="h-4 w-4" />
               Download PDF
             </Button>
+
+            {canRecordPayment && (
+              <Button
+                type="button"
+                onClick={() => {
+                  setPaymentError(null);
+                  setPaymentModalOpen(true);
+                }}
+              >
+                <CreditCard className="h-4 w-4" />
+                Record Payment
+              </Button>
+            )}
 
             {!isPortal && isDraft && (
               <>
@@ -343,34 +426,76 @@ export function InvoiceDetailPage() {
             No payments recorded against this invoice yet.
           </p>
         ) : (
-          <table className="min-w-full divide-y divide-slate-200 text-left text-sm dark:divide-[#1E323D]">
-            <thead className="bg-slate-50 text-xs font-semibold uppercase tracking-wider text-slate-500 dark:bg-[#0D181F] dark:text-slate-400">
-              <tr>
-                <th className="px-5 py-3">Receipt #</th>
-                <th className="px-5 py-3">Method</th>
-                <th className="px-5 py-3">Date</th>
-                <th className="px-5 py-3 text-right">Amount</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-slate-200 dark:divide-[#1E323D]">
-              {invoice.payments.map((pay) => (
-                <tr key={pay.id}>
-                  <td className="px-5 py-3 font-mono text-xs font-semibold text-teal-600 dark:text-teal-400">
-                    {pay.payment_number ?? `PAY-${pay.id}`}
-                  </td>
-                  <td className="px-5 py-3 text-xs capitalize">
-                    {pay.payment_method ?? pay.method ?? 'Cash'}
-                  </td>
-                  <td className="px-5 py-3 font-mono text-xs text-slate-500">
-                    {(pay.paid_at ?? pay.created_at ?? '').slice(0, 10) || '—'}
-                  </td>
-                  <td className="px-5 py-3 text-right font-mono text-xs font-bold text-emerald-600 dark:text-emerald-400">
-                    {currency} {Number(pay.amount ?? 0).toLocaleString()}
-                  </td>
+          <div className="overflow-x-auto">
+            <table className="min-w-full divide-y divide-slate-200 text-left text-sm dark:divide-[#1E323D]">
+              <thead className="bg-slate-50 text-xs font-semibold uppercase tracking-wider text-slate-500 dark:bg-[#0D181F] dark:text-slate-400">
+                <tr>
+                  <th className="px-5 py-3">Receipt #</th>
+                  <th className="px-5 py-3">Method</th>
+                  <th className="px-5 py-3">Date</th>
+                  <th className="px-5 py-3 text-right">Amount</th>
+                  <th className="px-5 py-3 text-right">Actions</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
+              </thead>
+              <tbody className="divide-y divide-slate-200 dark:divide-[#1E323D]">
+                {invoice.payments.map((pay) => (
+                  <tr key={pay.id}>
+                    <td className="px-5 py-3 font-mono text-xs font-semibold text-teal-600 dark:text-teal-400">
+                      {pay.payment_number ?? `PAY-${pay.id}`}
+                    </td>
+                    <td className="px-5 py-3 text-xs capitalize">
+                      {pay.payment_method ?? pay.method ?? 'Cash'}
+                    </td>
+                    <td className="px-5 py-3 font-mono text-xs text-slate-500">
+                      {(pay.paid_at ?? pay.created_at ?? '').slice(0, 10) || '—'}
+                    </td>
+                    <td className="px-5 py-3 text-right font-mono text-xs font-bold text-emerald-600 dark:text-emerald-400">
+                      {currency} {Number(pay.amount ?? 0).toLocaleString()}
+                    </td>
+                    <td className="px-5 py-3 text-right">
+                      <div className="inline-flex items-center justify-end gap-1.5">
+                        <Button
+                          type="button"
+                          variant="secondary"
+                          size="sm"
+                          onClick={() => setActiveReceipt(pay)}
+                        >
+                          Receipt
+                        </Button>
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="sm"
+                          onClick={() =>
+                            void downloadReceiptPdf(
+                              pay.id,
+                              `${pay.payment_number ?? `PAY-${pay.id}`}.pdf`,
+                            )
+                          }
+                          title="Download Receipt PDF"
+                        >
+                          <FileDown className="h-3.5 w-3.5" />
+                        </Button>
+                        {!isPortal && (
+                          <Button
+                            type="button"
+                            variant="ghost"
+                            size="sm"
+                            onClick={() => {
+                              setRefundError(null);
+                              setRefundTargetPayment(pay);
+                            }}
+                          >
+                            Request Refund
+                          </Button>
+                        )}
+                      </div>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
         )}
       </div>
 
@@ -383,6 +508,55 @@ export function InvoiceDetailPage() {
           setCancelError(null);
         }}
         onConfirm={(reason) => cancelMutation.mutate(reason)}
+      />
+
+      <RecordPaymentModal
+        key={paymentModalOpen && invoice ? `pay-${invoice.id}` : 'pay-closed'}
+        invoice={paymentModalOpen ? invoice : null}
+        currency={currency}
+        isSubmitting={paymentMutation.isPending}
+        serverErrorMessage={paymentError}
+        onClose={() => {
+          setPaymentModalOpen(false);
+          setPaymentError(null);
+        }}
+        onSubmitPayment={(payload: {
+  amount: number;
+  payment_method: PaymentMethod;
+  reference_number?: string | null;
+  notes?: string | null;
+  idempotency_key: string;
+}) => {
+  setPaymentError(null);
+  paymentMutation.mutate(payload);
+}}
+      />
+
+      <PaymentReceiptModal
+        invoice={invoice}
+        payment={activeReceipt}
+        currency={currency}
+        onClose={() => setActiveReceipt(null)}
+      />
+
+      <RequestRefundModal
+        key={refundTargetPayment ? `ref-${refundTargetPayment.id}` : 'ref-closed'}
+        payment={refundTargetPayment}
+        currency={currency}
+        isSubmitting={refundMutation.isPending}
+        serverErrorMessage={refundError}
+        onClose={() => {
+          setRefundTargetPayment(null);
+          setRefundError(null);
+        }}
+        onSubmitRefund={(payload: {
+  payment_id: number;
+  amount: number;
+  reason: string;
+}) => {
+  setRefundError(null);
+  refundMutation.mutate(payload);
+}}
       />
     </div>
   );

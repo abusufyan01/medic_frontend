@@ -18,7 +18,7 @@ import { useAuth } from '@/features/auth/hooks/useAuth';
 import { PageHeader } from '@/components/layout/PageHeader';
 import { BillingSubNav } from '@/features/billing/components/BillingSubNav';
 import { Button } from '@/components/ui/Button';
-import { Badge} from '@/components/ui/Badge';
+import { Badge } from '@/components/ui/Badge';
 import { LoadingState } from '@/components/ui/LoadingState';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { ErrorState } from '@/components/ui/ErrorState';

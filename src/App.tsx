@@ -38,6 +38,9 @@ import { PriceListPage } from '@/features/billing/pages/PriceListPage';
 import { InvoicesListPage } from '@/features/billing/pages/InvoicesListPage';
 import { InvoiceFormPage } from '@/features/billing/pages/InvoiceFormPage';
 import { InvoiceDetailPage } from '@/features/billing/pages/InvoiceDetailPage';
+import { RefundsApprovalPage } from '@/features/billing/pages/RefundsApprovalPage';
+import { PatientPortalInvoicesPage } from '@/features/billing/pages/PatientPortalInvoicesPage';
+import { OnlinePaymentReturnPage } from '@/features/billing/pages/OnlinePaymentReturnPage';
 import { ForbiddenPage } from '@/app/ForbiddenPage';
 import { NotFoundPage } from '@/app/NotFoundPage';
 import { HealthCheckPage } from '@/app/HealthCheckPage';
@@ -94,6 +97,7 @@ export function App() {
 <Route path="/admin/billing/invoices/:id" element={<InvoiceDetailPage />} />
 <Route path="/admin/billing/invoices/:id/edit" element={<InvoiceFormPage />} />
 <Route path="/admin/billing/price-list" element={<PriceListPage />} />
+<Route path="/admin/billing/refunds" element={<RefundsApprovalPage />} />
                     
                     <Route
                       path="/admin/patients"
@@ -240,15 +244,21 @@ export function App() {
 <Route path="/finance/invoices/:id" element={<InvoiceDetailPage />} />
 <Route path="/finance/invoices/:id/edit" element={<InvoiceFormPage />} />
 <Route path="/finance/price-list" element={<PriceListPage />} />
+<Route path="/finance/refunds" element={<RefundsApprovalPage />} />
 
                     {/* Patient Portal Routes */}
-                    <Route path="/portal" element={<PatientDashboardPage />} />
-                    <Route path="/portal/doctors" element={<DoctorsDirectoryPage />} />
-                    <Route path="/portal/profile" element={<PatientPortalProfilePage />} />
-                    <Route
-                      path="/portal/*"
-                      element={<ModuleShellPlaceholder eyebrow="Patient Portal" title="Patient Module" />}
-                    />
+<Route path="/portal" element={<PatientDashboardPage />} />
+<Route path="/portal/doctors" element={<DoctorsDirectoryPage />} />
+<Route path="/portal/profile" element={<PatientPortalProfilePage />} />
+<Route path="/portal/bills" element={<PatientPortalInvoicesPage />} />
+<Route path="/portal/bills/:id" element={<InvoiceDetailPage />} />
+<Route path="/portal/invoices" element={<PatientPortalInvoicesPage />} />
+<Route path="/portal/invoices/:id" element={<InvoiceDetailPage />} />
+<Route path="/portal/payments/return" element={<OnlinePaymentReturnPage />} />
+<Route
+  path="/portal/*"
+  element={<ModuleShellPlaceholder eyebrow="Patient Portal" title="Patient Module" />}
+/>
                     {/* Shared Routes */}
                     <Route
                       path="/notifications"
