@@ -82,7 +82,7 @@ export function InvoicesListPage() {
         page,
         per_page: 15,
         q: debouncedSearch,
-        status: statusFilter,
+        status: statusFilter === 'open' ? '' : statusFilter,
         date_from: dateFrom,
         date_to: dateTo,
       }),
@@ -104,6 +104,14 @@ export function InvoicesListPage() {
   };
 
   const currency = settings?.currency ?? 'PKR';
+
+  const visibleInvoices = (data?.items ?? []).filter((inv) => {
+    if (statusFilter === 'open') {
+      const s = (inv.status || 'draft').toLowerCase();
+      return s === 'issued' || s === 'partially_paid';
+    }
+    return true;
+  });
 
   return (
     <div>
@@ -155,6 +163,7 @@ export function InvoicesListPage() {
               className="block w-full rounded-lg border border-slate-300 bg-slate-50 px-3.5 py-2 text-sm text-slate-900 focus:border-teal-500 focus:outline-none dark:border-[#1E323D] dark:bg-[#0D181F] dark:text-slate-100"
             >
               <option value="">All Statuses</option>
+              <option value="open">Open / Unpaid (Issued &amp; Partial)</option>
               <option value="draft">Draft</option>
               <option value="issued">Issued</option>
               <option value="partially_paid">Partially Paid</option>
@@ -198,7 +207,7 @@ export function InvoicesListPage() {
         <LoadingState message="Loading invoices..." />
       ) : isError ? (
         <ErrorState title="Failed to load invoices" error={error} onRetry={() => void refetch()} />
-      ) : !data || data.items.length === 0 ? (
+      ) : !data || visibleInvoices.length === 0 ? (
         <EmptyState
           title="No invoices found"
           description="Create a new itemized patient invoice or adjust your status/date filters."
@@ -227,7 +236,7 @@ export function InvoicesListPage() {
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-200 dark:divide-[#1E323D]">
-                {data.items.map((inv) => {
+                {visibleInvoices.map((inv) => {
                   const statusKey = (inv.status || 'draft').toLowerCase();
                   const editable = isInvoiceEditable(inv);
                   const dateLabel = (inv.invoice_date ?? inv.created_at ?? '').slice(0, 10) || '—';

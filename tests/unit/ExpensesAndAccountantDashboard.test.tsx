@@ -87,8 +87,9 @@ describe('Expenses UI & Accountant Dashboard (P4-T11)', () => {
     expect(screen.getAllByText(/PKR 1,500/i).length).toBeGreaterThanOrEqual(1);
     expect(screen.getAllByText(/PKR 800/i).length).toBeGreaterThanOrEqual(1);
 
+    // Verify KPI cards link to filtered invoice & expense lists
     const pendingCard = screen.getByRole('link', { name: /Pending Bills/i });
-    expect(pendingCard).toHaveAttribute('href', '/finance/invoices?status=issued');
+    expect(pendingCard).toHaveAttribute('href', '/finance/invoices?status=open');
 
     const expensesCard = screen.getByRole('link', { name: /^Expenses/i });
     expect(expensesCard).toHaveAttribute('href', '/finance/expenses?status=recorded');

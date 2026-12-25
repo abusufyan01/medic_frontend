@@ -6,7 +6,6 @@ import {
   Clock,
   FilePlus2,
   Receipt,
-  TrendingUp,
 } from 'lucide-react';
 import {
   fetchAccountantDashboardSummary,
@@ -71,12 +70,12 @@ export function AccountantDashboardPage() {
 
   const kpiCards = [
     {
-      label: 'Total Revenue',
-      value: `${currency} ${summary.total_revenue.toLocaleString()}`,
-      helper: 'Collected across all paid & partially paid bills',
-      to: '/finance/invoices?status=paid',
-      icon: TrendingUp,
-      accent: 'text-emerald-600 dark:text-emerald-400 bg-emerald-500/15',
+      label: 'Pending Bills',
+      value: `${currency} ${summary.pending_bills_amount.toLocaleString()}`,
+      helper: `${summary.pending_bills_count} open issued invoice(s)`,
+      to: '/finance/invoices?status=open',
+      icon: Clock,
+      accent: 'text-amber-600 dark:text-amber-400 bg-amber-500/15',
     },
     {
       label: "Today's Collections",
@@ -134,7 +133,7 @@ export function AccountantDashboardPage() {
           const Icon = card.icon;
           return (
             <Link
-              key={card.label}
+              key={card.to}
               to={card.to}
               className="group rounded-xl border border-slate-200 bg-white p-5 shadow-sm transition hover:border-teal-500/60 hover:shadow-md dark:border-[#1E323D] dark:bg-[#111E26] dark:hover:border-teal-500/50"
             >
