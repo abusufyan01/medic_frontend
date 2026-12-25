@@ -41,6 +41,8 @@ import { InvoiceDetailPage } from '@/features/billing/pages/InvoiceDetailPage';
 import { RefundsApprovalPage } from '@/features/billing/pages/RefundsApprovalPage';
 import { PatientPortalInvoicesPage } from '@/features/billing/pages/PatientPortalInvoicesPage';
 import { OnlinePaymentReturnPage } from '@/features/billing/pages/OnlinePaymentReturnPage';
+import { ExpensesListPage } from '@/features/billing/pages/ExpensesListPage';
+import { AccountantDashboardPage } from '@/features/billing/pages/AccountantDashboardPage';
 import { ForbiddenPage } from '@/app/ForbiddenPage';
 import { NotFoundPage } from '@/app/NotFoundPage';
 import { HealthCheckPage } from '@/app/HealthCheckPage';
@@ -98,6 +100,7 @@ export function App() {
 <Route path="/admin/billing/invoices/:id/edit" element={<InvoiceFormPage />} />
 <Route path="/admin/billing/price-list" element={<PriceListPage />} />
 <Route path="/admin/billing/refunds" element={<RefundsApprovalPage />} />
+<Route path="/admin/billing/expenses" element={<ExpensesListPage />} />
                     
                     <Route
                       path="/admin/patients"
@@ -245,6 +248,8 @@ export function App() {
 <Route path="/finance/invoices/:id/edit" element={<InvoiceFormPage />} />
 <Route path="/finance/price-list" element={<PriceListPage />} />
 <Route path="/finance/refunds" element={<RefundsApprovalPage />} />
+<Route path="/finance" element={<AccountantDashboardPage />} />
+<Route path="/finance/expenses" element={<ExpensesListPage />} />
 
                     {/* Patient Portal Routes */}
 <Route path="/portal" element={<PatientDashboardPage />} />

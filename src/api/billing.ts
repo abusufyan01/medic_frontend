@@ -1,6 +1,14 @@
-import { apiClient, unwrapData, unwrapList } from '@/api/client';
+import axios from 'axios';
+import { apiClient, NormalizedApiError, unwrapData, unwrapList } from '@/api/client';
 import type { ApiList, ApiResponse, Id } from '@/types/api';
 import type { BadgeTone } from '@/components/ui/Badge';
+
+function isNotFoundError(err: unknown): boolean {
+  if (err instanceof NormalizedApiError) {
+    return err.status === 404;
+  }
+  return axios.isAxiosError(err) && err.response?.status === 404;
+}
 
 
 
@@ -579,5 +587,230 @@ export async function verifyOnlinePaymentReturn(params: {
     reference: params.reference,
     invoice_id: params.invoice_id ? Number(params.invoice_id) : undefined,
     status,
+  };
+}
+
+export type ExpenseCategory =
+  | 'medical_supplies'
+  | 'pharmacy_stock'
+  | 'equipment'
+  | 'utilities'
+  | 'maintenance'
+  | 'salaries'
+  | 'other'
+  | string;
+
+export interface ExpenseRecord {
+  id: Id;
+  expense_number?: string;
+  category: ExpenseCategory;
+  vendor?: string | null;
+  description: string;
+  amount: number | string;
+  expense_date: string;
+  payment_method?: string | null;
+  reference_number?: string | null;
+  attachment_path?: string | null;
+  attachment_url?: string | null;
+  attachment_name?: string | null;
+  status: 'recorded' | 'voided' | string;
+  void_reason?: string | null;
+  recorded_by?: { id: Id; name: string } | null;
+  created_at?: string;
+}
+
+export interface ExpensesQueryParams {
+  page?: number;
+  per_page?: number;
+  q?: string;
+  category?: string;
+  status?: string;
+  date_from?: string;
+  date_to?: string;
+}
+
+export interface AccountantDashboardSummary {
+  total_revenue: number;
+  todays_collections: number;
+  pending_bills_amount: number;
+  pending_bills_count: number;
+  total_expenses: number;
+  net_balance: number;
+}
+
+export function getExpenseNumber(exp: ExpenseRecord): string {
+  return exp.expense_number?.trim() || `EXP-${String(exp.id).padStart(6, '0')}`;
+}
+
+
+
+export function isExpenseVoided(exp: ExpenseRecord): boolean {
+  return (exp.status || 'recorded').toLowerCase() === 'voided';
+}
+
+export function getExpenseCategoryName(exp: ExpenseRecord): string {
+  const raw = exp.category as unknown;
+  if (typeof raw === 'string' && raw.trim()) return raw;
+  if (raw && typeof raw === 'object') {
+    const obj = raw as { slug?: string; name?: string; title?: string };
+    return obj.slug ?? obj.name ?? obj.title ?? 'other';
+  }
+  return 'other';
+}
+
+export async function fetchExpenses(params: ExpensesQueryParams) {
+  return unwrapList<ExpenseRecord>(
+    apiClient.get<ApiList<ExpenseRecord>>('/expenses', {
+      params: {
+        page: params.page ?? 1,
+        per_page: params.per_page ?? 15,
+        ...(params.q ? { q: params.q, search: params.q } : {}),
+        ...(params.category ? { category: params.category } : {}),
+        ...(params.status ? { status: params.status } : {}),
+        ...(params.date_from ? { date_from: params.date_from, from_date: params.date_from } : {}),
+        ...(params.date_to ? { date_to: params.date_to, to_date: params.date_to } : {}),
+      },
+    }),
+  );
+}
+
+export async function createExpense(payload: {
+  category: string;
+  vendor?: string | null;
+  description: string;
+  amount: number;
+  expense_date: string;
+  payment_method?: string | null;
+  reference_number?: string | null;
+  attachment?: File | null;
+}): Promise<ExpenseRecord> {
+  if (payload.attachment) {
+    const formData = new FormData();
+    formData.append('category', payload.category);
+    if (payload.vendor) formData.append('vendor', payload.vendor);
+    formData.append('description', payload.description);
+    formData.append('amount', String(payload.amount));
+    formData.append('expense_date', payload.expense_date);
+    if (payload.payment_method) formData.append('payment_method', payload.payment_method);
+    if (payload.reference_number) formData.append('reference_number', payload.reference_number);
+    formData.append('attachment', payload.attachment);
+
+    return unwrapData<ExpenseRecord>(
+      apiClient.post<ApiResponse<ExpenseRecord>>('/expenses', formData, {
+        headers: { 'Content-Type': 'multipart/form-data' },
+      }),
+    );
+  }
+
+  return unwrapData<ExpenseRecord>(
+    apiClient.post<ApiResponse<ExpenseRecord>>('/expenses', {
+      category: payload.category,
+      vendor: payload.vendor || null,
+      description: payload.description,
+      amount: payload.amount,
+      expense_date: payload.expense_date,
+      payment_method: payload.payment_method || null,
+      reference_number: payload.reference_number || null,
+    }),
+  );
+}
+
+export async function voidExpense(id: Id, reason: string): Promise<ExpenseRecord> {
+  try {
+    return await unwrapData<ExpenseRecord>(
+      apiClient.post<ApiResponse<ExpenseRecord>>(`/expenses/${id}/void`, {
+        reason,
+        void_reason: reason,
+      }),
+    );
+  } catch (err) {
+    if (isNotFoundError(err)) {
+      return unwrapData<ExpenseRecord>(
+        apiClient.patch<ApiResponse<ExpenseRecord>>(`/expenses/${id}`, {
+          status: 'voided',
+          void_reason: reason,
+        }),
+      );
+    }
+    throw err;
+  }
+}
+
+export async function downloadExpenseAttachment(exp: ExpenseRecord): Promise<void> {
+  if (exp.attachment_url && /^https?:\/\//i.test(exp.attachment_url)) {
+    window.open(exp.attachment_url, '_blank', 'noopener,noreferrer');
+    return;
+  }
+  const response = await apiClient.get(`/expenses/${exp.id}/attachment`, {
+    responseType: 'blob',
+  });
+  const contentType =
+    (response.headers['content-type'] as string | undefined) ?? 'application/octet-stream';
+  const blob = new Blob([response.data], { type: contentType });
+  const url = window.URL.createObjectURL(blob);
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = exp.attachment_name ?? `${getExpenseNumber(exp)}-attachment`;
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  window.URL.revokeObjectURL(url);
+}
+
+export async function fetchAccountantDashboardSummary(
+  todayIso: string,
+): Promise<AccountantDashboardSummary> {
+  const [invoicesRes, expensesRes] = await Promise.all([
+    fetchInvoices({ page: 1, per_page: 200 }),
+    fetchExpenses({ page: 1, per_page: 200 }),
+  ]);
+
+  let totalRevenue = 0;
+  let todaysCollections = 0;
+  let pendingBillsAmount = 0;
+  let pendingBillsCount = 0;
+
+  for (const inv of invoicesRes.items) {
+    const status = (inv.status || 'draft').toLowerCase();
+    if (status === 'cancelled') continue;
+
+    const paid = getInvoicePaid(inv);
+    totalRevenue += paid;
+
+    const invDate = (inv.invoice_date ?? inv.created_at ?? '').slice(0, 10);
+    if (inv.payments && inv.payments.length > 0) {
+      for (const p of inv.payments) {
+        const pDate = (p.paid_at ?? p.created_at ?? '').slice(0, 10);
+        if (pDate === todayIso) {
+          todaysCollections += Number(p.amount ?? 0);
+        }
+      }
+    } else if (invDate === todayIso && paid > 0) {
+      todaysCollections += paid;
+    }
+
+    if (status === 'issued' || status === 'partially_paid') {
+      const bal = getInvoiceBalance(inv);
+      if (bal > 0) {
+        pendingBillsAmount += bal;
+        pendingBillsCount += 1;
+      }
+    }
+  }
+
+  let totalExpenses = 0;
+  for (const exp of expensesRes.items) {
+    if (!isExpenseVoided(exp)) {
+      totalExpenses += Number(exp.amount ?? 0);
+    }
+  }
+
+  return {
+    total_revenue: totalRevenue,
+    todays_collections: todaysCollections,
+    pending_bills_amount: pendingBillsAmount,
+    pending_bills_count: pendingBillsCount,
+    total_expenses: totalExpenses,
+    net_balance: totalRevenue - totalExpenses,
   };
 }

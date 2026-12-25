@@ -1,5 +1,5 @@
 import { NavLink, useLocation } from 'react-router-dom';
-import { FileText, Tag } from 'lucide-react';
+import { FileText, Receipt, RotateCcw, Tag } from 'lucide-react';
 
 export function BillingSubNav() {
   const location = useLocation();
@@ -12,6 +12,8 @@ export function BillingSubNav() {
   const links = [
     { to: `${base}/invoices`, label: 'Invoices', icon: FileText },
     { to: `${base}/price-list`, label: 'Price List', icon: Tag },
+    { to: `${base}/refunds`, label: 'Refunds', icon: RotateCcw },
+    { to: `${base}/expenses`, label: 'Expenses', icon: Receipt },
   ];
 
   return (
